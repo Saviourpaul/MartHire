@@ -367,3 +367,56 @@ test('completed legacy memberships skip onboarding and non-owner personas do not
     $this->actingAs($recruiter)->get(route('organisations.onboarding.show'))->assertOk()->assertDontSee('Create your organization profile')->assertDontSee('Bring your hiring team in');
     $this->post(route('organisations.onboarding.invitations'), ['invitees' => [['email' => 'unauthorized@example.test', 'role' => 'recruiter']]])->assertForbidden();
 });
+
+test('onboarding v2 keeps ajax transitions on its own route through the full setup flow', function () {
+    Notification::fake();
+    [$organization, $owner] = freshOrganizationOnboardingOwner();
+    $this->actingAs($owner);
+    $ajax = ['Accept' => 'application/json', 'X-Requested-With' => 'XMLHttpRequest'];
+    $showUrl = route('organisations.onboarding.v2.show');
+
+    $this->get($showUrl)
+        ->assertOk()
+        ->assertSee('class="nw-onboarding-v2-card"', false)
+        ->assertSee('data-onboarding-stepper', false)
+        ->assertSee('class="nw-skip-link"', false)
+        ->assertSee('images.unsplash.com/photo-1681993302983-96d079223a70')
+        ->assertDontSee('nw-onboarding-visual', false);
+
+    $this->withHeaders($ajax)->post(route('organisations.onboarding.v2.welcome'), [
+        'recruitment_focus' => 'recruiter',
+    ])->assertOk()->assertJsonPath('showUrl', $showUrl);
+
+    $profileStage = $this->withHeaders($ajax)->get($showUrl)
+        ->assertOk()
+        ->assertJsonPath('step', 'profile')
+        ->assertJsonPath('progressValue', 2)
+        ->assertJsonPath('progressPercent', 50)
+        ->assertJsonStructure(['stageHtml', 'stepperHtml']);
+    expect($profileStage->json('stageHtml'))->toContain('data-onboarding-heading');
+
+    $this->withHeaders($ajax)->post(route('organisations.onboarding.v2.skip', 'profile'))
+        ->assertOk()->assertJsonPath('showUrl', $showUrl);
+    $this->withHeaders($ajax)->get($showUrl)->assertJsonPath('step', 'team');
+
+    $this->withHeaders($ajax)->post(route('organisations.onboarding.v2.back'))
+        ->assertOk()->assertJsonPath('showUrl', $showUrl);
+    $this->withHeaders($ajax)->get($showUrl)->assertJsonPath('step', 'profile');
+
+    $this->withHeaders($ajax)->patch(route('organisations.onboarding.v2.profile'), [
+        'version' => 1,
+        'name' => 'Updated Onboarding Organization',
+    ])->assertOk()->assertJsonPath('showUrl', $showUrl);
+    $this->withHeaders($ajax)->get($showUrl)->assertJsonPath('step', 'team');
+
+    $this->withHeaders($ajax)->post(route('organisations.onboarding.v2.invitations'), [
+        'invitees' => [['email' => 'teammate@example.test', 'role' => 'recruiter']],
+    ])->assertOk()->assertJsonPath('showUrl', $showUrl);
+    $this->withHeaders($ajax)->get($showUrl)->assertJsonPath('step', 'finish');
+
+    $this->withHeaders($ajax)->post(route('organisations.onboarding.v2.finish'), [
+        'next_action' => 'dashboard',
+    ])->assertOk()->assertJsonPath('redirectUrl', route('organisations.dashboard'));
+
+    expect($organization->fresh()->name)->toBe('Updated Onboarding Organization');
+});

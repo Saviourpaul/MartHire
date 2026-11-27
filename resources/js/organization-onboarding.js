@@ -195,6 +195,15 @@ function updateProgress(payload) {
     progress.setAttribute("aria-valuemax", String(payload.progressMax || 1));
 }
 
+function updateStepper(payload) {
+    if (typeof payload.stepperHtml !== "string") return;
+
+    const parsed = new DOMParser().parseFromString(payload.stepperHtml, "text/html");
+    const next = parsed.querySelector("[data-onboarding-stepper]");
+    const current = document.querySelector("[data-onboarding-stepper]");
+    if (next && current) current.replaceWith(next);
+}
+
 function replaceStage(payload) {
     const current = document.querySelector("[data-organization-onboarding]");
     if (!current || typeof payload.stageHtml !== "string") {
@@ -207,6 +216,7 @@ function replaceStage(payload) {
 
     next.classList.add("is-entering");
     current.replaceWith(next);
+    updateStepper(payload);
     updateProgress(payload);
 
     const heading = next.querySelector("[data-onboarding-heading]");

@@ -220,6 +220,17 @@ Route::middleware(['auth', 'verified', 'role:organization', 'organization.onboar
         Route::post('skip/{step}', [OrganizationOnboardingController::class, 'skip'])->whereIn('step', ['profile', 'team'])->name('skip');
         Route::post('back', [OrganizationOnboardingController::class, 'back'])->name('back');
         Route::post('finish', [OrganizationOnboardingController::class, 'finish'])->name('finish');
+
+        // Onboarding v2 (spike) - single-column wizard
+        Route::prefix('v2')->name('v2.')->group(function () {
+            Route::get('/', [OrganizationOnboardingController::class, 'showV2'])->name('show');
+            Route::post('welcome', [OrganizationOnboardingController::class, 'saveWelcome'])->name('welcome');
+            Route::patch('profile', [OrganizationOnboardingController::class, 'saveProfile'])->name('profile');
+            Route::post('invitations', [OrganizationOnboardingController::class, 'inviteTeam'])->middleware('throttle:team-invitations')->name('invitations');
+            Route::post('skip/{step}', [OrganizationOnboardingController::class, 'skip'])->whereIn('step', ['profile', 'team'])->name('skip');
+            Route::post('back', [OrganizationOnboardingController::class, 'back'])->name('back');
+            Route::post('finish', [OrganizationOnboardingController::class, 'finish'])->name('finish');
+        });
     });
     Route::get('dashboard', [OrganizationDashboardController::class, 'index'])->name('dashboard');
     Route::get('dashboard/analytics', [OrganizationDashboardController::class, 'analytics'])->name('dashboard.analytics');
