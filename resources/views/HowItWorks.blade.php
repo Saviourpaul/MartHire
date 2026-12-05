@@ -39,7 +39,7 @@
         [
             'id' => 'process-interviews', 'title' => __('Coordinate interviews and decisions'),
             'description' => __('Schedule the conversation, share the arrangements and track the candidate’s response. Mark the interview completed before an authorized team member confirms the candidate as hired.'),
-            'image' => 'process-img-3.png', 'alt' => __('Illustrative progress and activity chart'),
+            'video' => true,
         ],
         [
             'id' => 'process-decisions', 'title' => __('Confirm the hire and close the role'),
@@ -92,7 +92,17 @@
                             <h3>{{ $step['title'] }}</h3>
                             <p>{{ $step['description'] }}</p>
                         </div>
-                        <img class="nw-how-step__image" src="{{ asset('asset/marthire/how-it-works/'.$step['image']) }}" alt="{{ $step['alt'] }}" width="400" height="270" loading="lazy" decoding="async">
+                        <figure class="nw-how-step__media">
+                            @if ($step['video'] ?? false)
+                                <video class="nw-how-step__video" width="1280" height="720" controls preload="none" playsinline poster="{{ asset('asset/marthire/public/candidate-interview.jpeg') }}" aria-labelledby="interview-video-caption">
+                                    <source src="{{ asset('asset/marthire/public/job-interview-720p.mp4') }}" type="video/mp4">
+                                    {{ __('Your browser does not support embedded video.') }}
+                                </video>
+                                <figcaption id="interview-video-caption">{{ __('Illustrative footage of a candidate interview in a professional office.') }}</figcaption>
+                            @else
+                                <img class="nw-how-step__image" src="{{ asset('asset/marthire/how-it-works/'.$step['image']) }}" alt="{{ $step['alt'] }}" width="400" height="270" loading="lazy" decoding="async">
+                            @endif
+                        </figure>
                     </li>
                 @endforeach
             </ol>
