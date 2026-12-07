@@ -80,7 +80,7 @@ class JobDescription
                 'text-align' => in_array($value, ['left', 'center', 'right', 'justify'], true),
                 'color', 'background-color' => (bool) preg_match('/^(#[a-f0-9]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\))$/i', $value),
                 'font-size' => in_array($value, ['12px', '14px', '16px', '18px', '20px', '24px', '30px', '36px'], true),
-                'font-family' => in_array($value, ['Arial', 'Georgia', 'Times New Roman', 'Verdana', 'Courier New', 'sans-serif', 'serif', 'monospace'], true),
+                'font-family' => in_array($value, ['Inter', 'system-ui', 'Inter, system-ui, sans-serif', 'sans-serif'], true),
                 'line-height' => in_array($value, ['1', '1.25', '1.5', '1.75', '2'], true),
                 default => false,
             };
