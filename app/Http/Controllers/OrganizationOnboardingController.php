@@ -94,7 +94,9 @@ class OrganizationOnboardingController extends Controller
 
         if ($request->expectsJson()) {
             return response()->json([
-                'stageHtml' => view('organisations.onboarding.partials.stage', $viewData)->render(),
+                'stageHtml' => view('organisations.onboarding.stage', $viewData + [
+                    'onboardingVersion' => 'legacy',
+                ])->render(),
                 'step' => $progress->current_step,
                 'progressLabel' => __('Step :current of :total · :label', [
                     'current' => $viewData['currentStepNumber'],
@@ -174,8 +176,12 @@ class OrganizationOnboardingController extends Controller
 
         if ($request->expectsJson()) {
             return response()->json([
-                'stageHtml' => view('organisations.onboarding.v2.partials.stage', $viewData)->render(),
-                'stepperHtml' => view('organisations.onboarding.v2.partials.stepper', [
+                'stageHtml' => view('organisations.onboarding.stage', $viewData + [
+                    'onboardingVersion' => 'v2',
+                ])->render(),
+                'stepperHtml' => view('organisations.onboarding.stage', [
+                    'onboardingVersion' => 'v2',
+                    'renderPart' => 'stepper',
                     'steps' => $steps,
                     'currentStep' => $progress->current_step,
                     'stepLabels' => $stepLabels,
@@ -192,7 +198,7 @@ class OrganizationOnboardingController extends Controller
             ]);
         }
 
-        return view('organisations.onboarding.v2.show', $viewData);
+        return view('organisations.onboarding.v2', $viewData);
     }
 
     public function saveWelcome(Request $request): RedirectResponse|JsonResponse
@@ -254,7 +260,7 @@ class OrganizationOnboardingController extends Controller
 
             if ($failed) {
                 $request->session()->flash('inviteResults', $results);
-                $request->session()->flashInput(['invitees' => $retryInvitees]);
+                $request->session()->flash('_old_input', ['invitees' => $retryInvitees]);
             }
 
             return response()->json([
@@ -363,7 +369,7 @@ class OrganizationOnboardingController extends Controller
                 'description' => __('Add the details candidates and teammates need to recognize your organization.'),
                 'caption' => __('Your organization profile is saved to this workspace.'),
                 'illustration' => 'asset/marthire/onboarding/organization-profile.svg',
-                'heroImage' => 'https://images.unsplash.com/photo-1758876017768-458c975e92ed',
+                'heroImage' => asset('images/photo-1758876017768-458c975e92ed.jpg'),
             ],
             'team' => [
                 'eyebrow' => __('Hiring works better together'),
@@ -371,7 +377,7 @@ class OrganizationOnboardingController extends Controller
                 'description' => __('Invite teammates with the access they need, then review candidates together.'),
                 'caption' => __('You can change team access any time.'),
                 'illustration' => 'asset/marthire/onboarding/hiring-team.svg',
-                'heroImage' => 'https://images.unsplash.com/photo-1758876203026-99a024dc43b9',
+                'heroImage' => asset('images/photo-1758876203026-99a024dc43b9.jpg'),
             ],
             'finish' => [
                 'eyebrow' => __('Workspace ready'),
@@ -379,7 +385,7 @@ class OrganizationOnboardingController extends Controller
                 'description' => __('Your team can move from a new opening to a confident hiring decision in one place.'),
                 'caption' => __('Your workspace is ready for its first job.'),
                 'illustration' => 'asset/marthire/onboarding/workspace-ready.svg',
-                'heroImage' => 'https://images.unsplash.com/photo-1758691737138-7b9b1884b1db',
+                'heroImage' => asset('images/photo-1758691737138-7b9b1884b1db.jpg'),
             ],
             default => [
                 'eyebrow' => __('Marthire for organizations'),
@@ -387,7 +393,7 @@ class OrganizationOnboardingController extends Controller
                 'description' => __('Set up your hiring workspace, bring your team together, and keep every candidate moving with clarity.'),
                 'caption' => __('One clear workspace for every hiring decision.'),
                 'illustration' => 'asset/marthire/onboarding/hiring-workspace.svg',
-                'heroImage' => 'https://images.unsplash.com/photo-1681993302983-96d079223a70',
+                'heroImage' => asset('images/photo-1681993302983-96d079223a70.jpg'),
             ],
         };
     }

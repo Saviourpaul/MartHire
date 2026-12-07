@@ -8,6 +8,12 @@
         "value": "arial",
         "createdAt": "2026-11-17T08:39:00.173Z",
         "reason": "Project implementation choice: Arial is an email-client-compatible fallback used only in the generated HTML email preview, not the application interface font."
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-02T16:19:52.596Z",
+        "reason": "User confirmed Inter as the project-wide font stack"
       }
     ]
   }
