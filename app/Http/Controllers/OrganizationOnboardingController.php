@@ -260,7 +260,7 @@ class OrganizationOnboardingController extends Controller
 
             if ($failed) {
                 $request->session()->flash('inviteResults', $results);
-                $request->session()->flashInput(['invitees' => $retryInvitees]);
+                $request->session()->flash('_old_input', ['invitees' => $retryInvitees]);
             }
 
             return response()->json([
