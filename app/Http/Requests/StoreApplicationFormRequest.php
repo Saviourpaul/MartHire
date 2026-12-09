@@ -147,7 +147,7 @@ class StoreApplicationFormRequest extends FormRequest
                 JobScreeningQuestionType::LongText => [...$presence, 'string', 'max:5000'],
                 JobScreeningQuestionType::SingleSelect => [...$presence, 'string', Rule::in($question->options ?? [])],
                 JobScreeningQuestionType::MultiSelect => [...$presence, 'array', 'min:1', 'max:'.count($question->options ?? [])],
-                JobScreeningQuestionType::YesNo => [...$presence, Rule::in(['yes', 'no'])],
+                JobScreeningQuestionType::YesNo => [...$presence, Rule::in(['yes', 'no', '1', '0'])],
             };
 
             if ($question->type === JobScreeningQuestionType::MultiSelect) {

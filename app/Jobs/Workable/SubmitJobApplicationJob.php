@@ -144,6 +144,7 @@ class SubmitJobApplicationJob implements ShouldQueue
         $leaseUntil = $now->copy()->addSeconds($leaseSeconds);
 
         if ($application->status === 'queued') {
+            // Atomic claim: update status, set lease (attempts incremented after claim)
             $claimed = JobApplication::query()
                 ->whereKey($application->id)
                 ->where('status', 'queued')
@@ -157,11 +158,16 @@ class SubmitJobApplicationJob implements ShouldQueue
                 })
                 ->update([
                     'status' => 'submitting',
-                    'attempts' => \Illuminate\Support\Facades\DB::raw('attempts + 1'),
                     'processing_lease_until' => $leaseUntil,
                 ]);
 
-            return $claimed === 1 ? $application->fresh() : null;
+            if ($claimed === 1) {
+                // Safely increment attempts after successful claim
+                $application->fresh()->increment('attempts');
+                return $application->fresh();
+            }
+
+            return null;
         }
 
         // A redelivery of this exact queue message may resume after its lease
