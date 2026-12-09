@@ -9,9 +9,7 @@
                 <div><span class="nw-eyebrow">{{ $job->company }}</span>
                     <h1 class="nw-heading">{{ __('Apply for :title', ['title' => $job->title]) }}</h1>
                 </div>
-                <p>{{ __('A few focused steps to introduce yourself and share your documents.') }}</p>
             </header>
-            <p class="nw-job__meta"><x-job-country :job="$publicJob" /></p>
 
             <div class="nw-wizard" x-data="nativeApplicationForm({
                 errors: @js($serverErrors),

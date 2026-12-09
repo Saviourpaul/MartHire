@@ -3,17 +3,8 @@
     data-step-description="{{ __('Share the documents needed to review your application.') }}"
     x-show="!ready || step === {{ $documentsStepIndex }}"
     :aria-hidden="ready && step !== {{ $documentsStepIndex }}">
-    <legend data-wizard-heading tabindex="-1">{{ __('Share your documents') }}</legend>
-    <p class="nw-wizard__description">
-        {{ __('A résumé, profile photo, and government-issued identification are required. Identification is stored privately and shared only with authorized hiring team members. No national ID number is requested.') }}
-    </p>
-
-    @if (filled($identityRequirementReason))
-        <div class="nw-notice nw-notice--info" role="note">
-            <strong>{{ __('Additional identification context for this role') }}</strong>
-            <p>{{ $identityRequirementReason }}</p>
-        </div>
-    @endif
+    <legend data-wizard-heading tabindex="-1">{{ __(' your documents') }}</legend>
+    
 
     <div class="nw-form-section__grid">
         @if ($savedIdentityDocument)

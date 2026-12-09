@@ -10,5 +10,6 @@
     <x-form.wizard-review />
     <p class="nw-form-hint">
         {{ __('Your application and documents will be shared with the organization reviewing this role.') }}
+        {{ __('See our') }} <a href="{{ route('privacy-policy') }}">{{ __('Privacy Policy') }}</a>.
     </p>
 </fieldset>
