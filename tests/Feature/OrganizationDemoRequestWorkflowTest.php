@@ -204,6 +204,23 @@ test('trial approval creates a hashed expiring invitation and queues secure setu
         ->and($invitation)->toBeInstanceOf(ShouldBeEncrypted::class);
 });
 
+test('approved organization account setup uses responsive local photography', function () {
+    $token = Str::random(64);
+    workflowDemoRequest([
+        'status' => OrganizationDemoRequestStatus::Approved,
+        'onboarding_status' => OrganizationDemoOnboardingStatus::InvitationSent,
+        'setup_token_hash' => hash('sha256', $token),
+        'setup_expires_at' => now()->addDays(5),
+    ]);
+
+    $this->get(route('organization-demo.setup.show', ['token' => $token]))
+        ->assertOk()
+        ->assertSee('photo-1758876203026-99a024dc43b9-640.jpg')
+        ->assertSee('photo-1758876203026-99a024dc43b9-960.jpg')
+        ->assertSee('photo-1758876203026-99a024dc43b9-1600.jpg')
+        ->assertSee('Colleagues reviewing a project together on a laptop.');
+});
+
 test('an invitation without a valid expiry is marked expired and cannot open the setup form', function () {
     $token = Str::random(64);
     $request = workflowDemoRequest([

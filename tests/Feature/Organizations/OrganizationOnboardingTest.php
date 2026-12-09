@@ -157,7 +157,7 @@ test('organization onboarding persists progress and keeps the dashboard shell in
     $this->get(route('organisations.jobs.index'))->assertRedirect(route('organisations.onboarding.show'));
     $this->get(route('settings.edit'))->assertRedirect(route('organisations.onboarding.show'));
     $this->get(route('organisations.onboarding.show'))
-        ->assertOk()->assertSee('Create your organization profile')->assertSee('hiring-workspace.svg')
+        ->assertOk()->assertSee('Create your organization profile')->assertSee('photo-1758876017768-458c975e92ed-1600.jpg')
         ->assertDontSee('app-sidebar')->assertDontSee('Search jobs');
 
     expect($progress->fresh()->current_step)->toBe('profile');
@@ -380,7 +380,7 @@ test('onboarding v2 keeps ajax transitions on its own route through the full set
         ->assertSee('class="nw-onboarding-v2-card"', false)
         ->assertSee('data-onboarding-stepper', false)
         ->assertSee('class="nw-skip-link"', false)
-        ->assertSee('images.unsplash.com/photo-1681993302983-96d079223a70')
+        ->assertSee('photo-1681993302983-96d079223a70-1600.jpg')
         ->assertDontSee('nw-onboarding-visual', false);
 
     $this->withHeaders($ajax)->post(route('organisations.onboarding.v2.welcome'), [
