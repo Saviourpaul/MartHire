@@ -12,3 +12,4 @@ Schedule::command('workable:sync')->everyThirtyMinutes()->withoutOverlapping()->
 Schedule::command('workable:dispatch-applications')->everyMinute()->withoutOverlapping()->onOneServer();
 Schedule::command('notifications:drain-outbox')->everyMinute()->withoutOverlapping()->onOneServer();
 Schedule::command('accounts:process-inactivity')->everyFifteenMinutes()->withoutOverlapping()->onOneServer();
+Schedule::command('job-applications:purge-failed')->daily()->withoutOverlapping()->onOneServer();

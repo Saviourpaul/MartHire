@@ -35,6 +35,7 @@ use App\Http\Controllers\PublicJobController;
 use App\Http\Controllers\PublicOrganizationCareerController;
 use App\Http\Controllers\TeamInvitationController;
 use App\Http\Controllers\WorkableJobController;
+use App\Http\Controllers\WorkableWebhookController;
 use App\Models\ApplicationDocument;
 use App\Models\ApplicationForm;
 use App\Models\CandidateMessage;
@@ -81,6 +82,7 @@ Route::bind('job', fn (string $value) => Job::withoutGlobalScope(OrganizationSco
     ->where('slug', $value)->firstOrFail());
 
 Route::get('/', [PublicJobController::class, 'home'])->name('home');
+Route::view('services', 'Services')->name('services');
 
 Route::get('request-demo', [OrganizationDemoRequestController::class, 'create'])->name('organization-demo.create');
 Route::post('request-demo', [OrganizationDemoRequestController::class, 'store'])
@@ -103,6 +105,8 @@ Route::get('ContactUs', function () {
 })->name('contact');
 
 Route::view('how-it-works', 'HowItWorks')->name('how-it-works');
+Route::view('terms-of-service', 'legal.terms-of-service')->name('terms-of-service');
+Route::view('privacy-policy', 'legal.privacy-policy')->name('privacy-policy');
 
 // Shared-hosting-safe delivery for explicitly public images. Private applicant
 // documents retain their authenticated preview/download routes below.
@@ -129,6 +133,10 @@ Route::get('workable-jobs/{id}/apply', [WorkableJobController::class, 'apply'])
 Route::post('workable-jobs/{id}/apply', [WorkableJobController::class, 'store'])
     ->middleware(['auth', 'verified', 'active.account', 'role:applicant', 'throttle:application-submit'])->name('workable-jobs.apply.store');
 
+// Workable webhook endpoint (no auth, verified by signature)
+Route::post('webhooks/workable', [WorkableWebhookController::class, 'handle'])
+    ->name('webhooks.workable');
+
 // Public, token-based: reachable whether or not the invited person already
 // has an account. InitializeOrganizationContext special-cases this prefix.
 Route::get('team-invitations/{token}', [TeamInvitationController::class, 'show'])->name('team-invitations.show');
@@ -138,6 +146,7 @@ Route::post('team-invitations/{token}/decline', [TeamInvitationController::class
     ->middleware('throttle:team-invitations')->name('team-invitations.decline');
 
 // Versioned signed links work for candidates without requiring an account login.
+// Expiration is set when generating signed URLs (see InterviewController::sendInvitation).
 Route::middleware(['signed', 'throttle:30,1'])->group(function () {
     Route::get('interviews/{interview}/{response}', [InterviewResponseController::class, 'show'])
         ->whereNumber('interview')->where('response', 'confirmed|declined')->name('interviews.response');
