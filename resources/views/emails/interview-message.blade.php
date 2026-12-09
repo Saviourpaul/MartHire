@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ $subject }}</title></head>
-<body style="margin:0;background:#f4f6f5;color:#153d31;font-family:Arial,sans-serif;line-height:1.6">
+<body style="margin:0;background:#f4f6f5;color:#153d31;font-family:Inter, system-ui, sans-serif;line-height:1.6">
     <main style="max-width:600px;margin:32px auto;padding:32px;background:#fff;border:1px solid #e0e7e3;border-radius:12px">
         <p style="font-size:13px;color:#65766e">{{ $organizationName }}</p><h1 style="font-size:22px">{{ $subject }}</h1>
         <div style="white-space:pre-wrap">{{ $body }}</div>
