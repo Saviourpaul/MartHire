@@ -22,7 +22,7 @@ return [
     | true  = fail open: allow the request through and log the outage.
     | false = fail closed: block rate-limited requests until the store recovers.
     */
-    'fail_open' => (bool) env('RATE_LIMIT_FAIL_OPEN', true),
+    'fail_open' => (bool) env('RATE_LIMIT_FAIL_OPEN', false),
 
     /*
     | Per-flow thresholds. Each limit is [max attempts, decay in minutes].
