@@ -31,7 +31,7 @@
     }
 @endphp
 
-<div class="nw-field" data-field="{{ $name }}" data-error-key="{{ $field['error_key'] ?? preg_replace('/\[([^\]]+)\]/', '.$1', $name) }}" data-type="{{ $type }}" data-label="{{ $field['label'] }}" @if ($required) data-required @endif @if ($required && $type === 'boolean') data-must-accept @endif @if ($type === 'file') data-accept="{{ implode(',', $field['accept'] ?? []) }}" data-max="{{ $field['max_file_size'] ?? '' }}" @endif @if ($maxLength && in_array($type, ['textarea', 'free_text'], true)) x-data="{ length: {{ mb_strlen((string) $value) }} }" @endif>
+<div class="nw-field" data-field="{{ $name }}" data-error-key="{{ $field['error_key'] ?? preg_replace('/\[([^\]]+)\]/', '.$1', $name) }}" data-type="{{ $type }}" data-label="{{ $field['label'] }}" @if ($required) data-required @endif @if ($type === 'file') data-accept="{{ implode(',', $field['accept'] ?? []) }}" data-max="{{ $field['max_file_size'] ?? '' }}" @endif @if ($maxLength && in_array($type, ['textarea', 'free_text'], true)) x-data="{ length: {{ mb_strlen((string) $value) }} }" @endif>
     @if ($isGroup)
         <fieldset class="nw-fieldset" aria-describedby="{{ $describedBy }}">
             <legend class="nw-label">

@@ -6,6 +6,8 @@ use App\Enums\JobStatus;
 use App\Models\Job;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
+use App\Models\OrganizationOnboardingProgress;
+use App\Models\Scopes\OrganizationScope;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -30,14 +32,15 @@ class TestDataSeeder extends Seeder
             ['name' => 'Test Organization']
         );
 
-        // Create organization member
-        $member = OrganizationMember::where('organization_id', $org->id)
+        // Create organization member (bypass global scope)
+        $member = OrganizationMember::withoutGlobalScope(OrganizationScope::class)
+            ->where('organization_id', $org->id)
             ->where('user_id', $user->id)
             ->first();
         if ($member) {
             $member->update(['role' => 'owner', 'status' => 'active']);
         } else {
-            OrganizationMember::create([
+            $member = OrganizationMember::create([
                 'organization_id' => $org->id,
                 'user_id' => $user->id,
                 'role' => 'owner',
@@ -45,8 +48,20 @@ class TestDataSeeder extends Seeder
             ]);
         }
 
-        // Create HR Manager job with exact slug
-        Job::updateOrCreate(
+        // Mark onboarding as complete for test user (bypass global scope)
+        OrganizationOnboardingProgress::withoutGlobalScope(OrganizationScope::class)
+            ->updateOrCreate(
+                ['organization_member_id' => $member->id],
+                [
+                    'current_step' => 'complete',
+                    'completed_steps' => ['welcome', 'profile', 'team', 'finish'],
+                    'skipped_steps' => [],
+                    'completed_at' => now(),
+                ]
+            );
+
+        // Create HR Manager job with exact slug (bypass global scope)
+        Job::withoutGlobalScope(OrganizationScope::class)->updateOrCreate(
             ['slug' => 'hr-manager'],
             [
                 'organization_id' => $org->id,
@@ -67,8 +82,8 @@ class TestDataSeeder extends Seeder
             ]
         );
 
-        // Create a second job for testing
-        Job::updateOrCreate(
+        // Create a second job for testing (bypass global scope)
+        Job::withoutGlobalScope(OrganizationScope::class)->updateOrCreate(
             ['slug' => 'senior-software-engineer'],
             [
                 'organization_id' => $org->id,

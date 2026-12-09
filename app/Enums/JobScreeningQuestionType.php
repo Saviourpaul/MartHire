@@ -26,4 +26,15 @@ enum JobScreeningQuestionType: string
     {
         return in_array($this, [self::SingleSelect, self::MultiSelect], true);
     }
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::ShortText => __('Short text'),
+            self::LongText => __('Long text'),
+            self::SingleSelect => __('Single selection'),
+            self::MultiSelect => __('Multiple selection'),
+            self::YesNo => __('Yes / No'),
+        };
+    }
 }

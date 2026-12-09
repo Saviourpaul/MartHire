@@ -31,6 +31,19 @@ The repository's code and organization use the MIT license, but the logos themse
 
 These logos identify outbound independent career resources only. They must not be presented as Marthire' identity, customers, partners, integrations, or endorsers. The Marthire wordmark and any original geometric brand treatment are separate from these third-party marks.
 
+## Public recruitment photography and video
+
+Retrieved 5 December 2026 from [Pexels](https://www.pexels.com/). All selected media is stored locally under `public/`; the public pages do not hotlink these files. The Pexels License permits free personal and commercial use without required attribution ([license](https://www.pexels.com/license/)); creator credits are recorded here for provenance. These are illustrative stock scenes, not Marthire staff, candidates, customer stories, product screenshots, or evidence of hiring outcomes.
+
+| Local file | Description | Creator | Source page | Delivered size |
+| --- | --- | --- | --- | --- |
+| `public/recruitment-team.jpeg` | Two professionals working together over a laptop in a Lagos office; used on Home and Services | Ninthgrid | https://www.pexels.com/photo/collaboration-and-discussion-in-modern-office-30678213/ | 1800 px wide, JPEG |
+| `public/candidate-interview.jpeg` | Candidate and interviewer speaking at a table; used on Contact and as the How It Works video poster | Tima Miroshnichenko | https://www.pexels.com/photo/candidate-having-an-interview-5439143/ | 1600 px wide, JPEG |
+| `public/candidate-video-call.jpeg` | Professional speaking to a colleague on a video call; used on Services | Vitaly Gariev | https://www.pexels.com/photo/smiling-woman-having-a-video-call-at-desk-36765704/ | 1600 px wide, JPEG |
+| `public/job-interview-720p.mp4` | Short illustrative job interview clip; user-initiated playback on How It Works | Tima Miroshnichenko | https://www.pexels.com/video/a-job-applicant-talking-to-an-interviewer-5438983/ | 1280 × 720, MP4, 22 seconds, 4.58 MB |
+
+Photos were requested from Pexels' image CDN with bounded widths and automatic compression. The interview video uses the 720p CDN variant, native controls, a local poster, `preload="none"`, and no autoplay so it does not add its payload to initial page loading.
+
 ## Organization onboarding illustrations
 
 The organization onboarding flow uses `onboarding/hiring-workspace.svg`, `onboarding/organization-profile.svg`, `onboarding/hiring-team.svg`, and `onboarding/workspace-ready.svg`. The latter three were authored for Marthire using the existing design palette and recruitment workflow. They are original local illustrations, informed by general motion and layout patterns explored in the requested [Dribbble onboarding animation gallery](https://dribbble.com/tags/onboarding-animation) and [Jitter website templates](https://jitter.video/templates/websites/); no contributor artwork is embedded or hotlinked.

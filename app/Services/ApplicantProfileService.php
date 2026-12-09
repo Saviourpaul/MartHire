@@ -286,9 +286,28 @@ class ApplicantProfileService
 
     private function pathIsInsideDirectory(string $path, string $directory): bool
     {
-        return str_starts_with($path, $directory.'/')
-            && dirname($path) === $directory
-            && ! str_contains($path, '\\');
+        // Normalize paths (no trailing slashes, no backslashes)
+        $path = rtrim(str_replace('\\', '/', $path), '/');
+        $directory = rtrim(str_replace('\\', '/', $directory), '/');
+
+        // Reject obvious traversal attempts early
+        if (str_contains($path, '..') || str_contains($path, "\0")) {
+            return false;
+        }
+
+        // Resolve symlinks for both paths
+        $realPath = realpath($path);
+        $realDirectory = realpath($directory);
+
+        if ($realPath === false || $realDirectory === false) {
+            // One of the paths doesn't exist - check if path would be inside directory
+            // without following symlinks (for new files)
+            return str_starts_with($path, $directory.'/')
+                && dirname($path) === $directory;
+        }
+
+        // Ensure path is inside directory after symlink resolution
+        return str_starts_with($realPath, $realDirectory.'/');
     }
 
     /** @param array<string, mixed> $data */

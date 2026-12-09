@@ -359,43 +359,47 @@ class OrganizationOnboardingController extends Controller
             : 'organisations.onboarding.show';
     }
 
-    /** @return array{eyebrow: string, title: string, description: string, caption: string, illustration: string, heroImage: string} */
+    /** @return array{title: string, description: string, caption: string, heroImage: string, heroImageSrcset: string} */
     private function storyFor(string $step): array
     {
-        return match ($step) {
+        $story = match ($step) {
             'profile' => [
-                'eyebrow' => __('Your company, clearly presented'),
                 'title' => __('Give your hiring workspace a home.'),
                 'description' => __('Add the details candidates and teammates need to recognize your organization.'),
                 'caption' => __('Your organization profile is saved to this workspace.'),
-                'illustration' => 'asset/marthire/onboarding/organization-profile.svg',
-                'heroImage' => asset('images/photo-1758876017768-458c975e92ed.jpg'),
+                'photo' => 'photo-1758876017768-458c975e92ed',
             ],
             'team' => [
-                'eyebrow' => __('Hiring works better together'),
                 'title' => __('Bring the right people into the process.'),
                 'description' => __('Invite teammates with the access they need, then review candidates together.'),
                 'caption' => __('You can change team access any time.'),
-                'illustration' => 'asset/marthire/onboarding/hiring-team.svg',
-                'heroImage' => asset('images/photo-1758876203026-99a024dc43b9.jpg'),
+                'photo' => 'photo-1758876203026-99a024dc43b9',
             ],
             'finish' => [
-                'eyebrow' => __('Workspace ready'),
                 'title' => __('Make your next great hire together.'),
                 'description' => __('Your team can move from a new opening to a confident hiring decision in one place.'),
                 'caption' => __('Your workspace is ready for its first job.'),
-                'illustration' => 'asset/marthire/onboarding/workspace-ready.svg',
-                'heroImage' => asset('images/photo-1758691737138-7b9b1884b1db.jpg'),
+                'photo' => 'photo-1758691737138-7b9b1884b1db',
             ],
             default => [
-                'eyebrow' => __('Marthire for organizations'),
                 'title' => __('Build a team that moves your mission forward.'),
                 'description' => __('Set up your hiring workspace, bring your team together, and keep every candidate moving with clarity.'),
                 'caption' => __('One clear workspace for every hiring decision.'),
-                'illustration' => 'asset/marthire/onboarding/hiring-workspace.svg',
-                'heroImage' => asset('images/photo-1681993302983-96d079223a70.jpg'),
+                'photo' => 'photo-1681993302983-96d079223a70',
             ],
         };
+
+        $image640 = asset("images/{$story['photo']}-640.jpg");
+        $image960 = asset("images/{$story['photo']}-960.jpg");
+        $image1600 = asset("images/{$story['photo']}-1600.jpg");
+
+        return [
+            'title' => $story['title'],
+            'description' => $story['description'],
+            'caption' => $story['caption'],
+            'heroImage' => $image1600,
+            'heroImageSrcset' => "{$image640} 640w, {$image960} 960w, {$image1600} 1600w",
+        ];
     }
 
     /** @return array{Organization, OrganizationMember} */

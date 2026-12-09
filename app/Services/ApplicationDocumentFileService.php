@@ -121,17 +121,27 @@ class ApplicationDocumentFileService
             return null;
         }
         if (str_starts_with($signature, '%PDF-')) {
-            return 'application/pdf';
+            return $this->verifyExtension($document->file_path, 'pdf') ? 'application/pdf' : null;
         }
         if (str_starts_with($signature, "\x89PNG\r\n\x1a\n")) {
-            return 'image/png';
+            return $this->verifyExtension($document->file_path, 'png') ? 'image/png' : null;
         }
         if (str_starts_with($signature, "\xff\xd8\xff")) {
-            return 'image/jpeg';
+            return $this->verifyExtension($document->file_path, 'jpeg') || $this->verifyExtension($document->file_path, 'jpg') ? 'image/jpeg' : null;
         }
         $mimeType = $disk->mimeType($document->file_path);
         $mimeType = $mimeType ? strtolower(trim(explode(';', $mimeType, 2)[0])) : null;
 
         return ApplicationDocument::mimeTypeCanPreview($mimeType) ? 'application/octet-stream' : ($mimeType ?: 'application/octet-stream');
+    }
+
+    /**
+     * Defense-in-depth: verify file extension matches expected type.
+     * Prevents polyglot files from being served with wrong MIME type.
+     */
+    private function verifyExtension(string $path, string $expectedExtension): bool
+    {
+        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        return $extension === strtolower($expectedExtension);
     }
 }

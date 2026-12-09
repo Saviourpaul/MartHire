@@ -76,9 +76,16 @@ class JobDescription
             [$property, $value] = array_pad(explode(':', $declaration, 2), 2, '');
             $property = strtolower(trim($property));
             $value = trim($value, " \t\n\r\0\x0B\"'");
+
+            // Defense-in-depth: reject any value containing CSS injection vectors
+            if (preg_match('/url\s*\(|expression\s*\(|@import|behavior\s*:|binding\s*:/i', $value)) {
+                continue;
+            }
+
             $allowed = match ($property) {
                 'text-align' => in_array($value, ['left', 'center', 'right', 'justify'], true),
-                'color', 'background-color' => (bool) preg_match('/^(#[a-f0-9]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\))$/i', $value),
+                'color' => (bool) preg_match('/^(#[a-f0-9]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\))$/i', $value),
+                // background-color removed from allowlist to prevent any CSS-based exfiltration
                 'font-size' => in_array($value, ['12px', '14px', '16px', '18px', '20px', '24px', '30px', '36px'], true),
                 'font-family' => in_array($value, ['Inter', 'system-ui', 'Inter, system-ui, sans-serif', 'sans-serif'], true),
                 'line-height' => in_array($value, ['1', '1.25', '1.5', '1.75', '2'], true),

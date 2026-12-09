@@ -1,12 +1,9 @@
 /*! tailwindcss v4.2.1 | MIT License | https://tailwindcss.com */
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap');
 @layer properties;
 @layer theme, base, components, utilities;
 @layer theme {
   :root, :host {
-    --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
-      "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    --font-sans: Inter, system-ui, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
       "Courier New", monospace;
     --color-teal-400: oklch(77.7% 0.152 181.912);
@@ -69,8 +66,8 @@
     --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     --default-font-family: var(--font-sans);
     --default-mono-font-family: var(--font-mono);
-    --font-body: "Inter", sans-serif;
-    --font-display: "Instrument Serif", Georgia, serif;
+    --font-body: Inter, system-ui, sans-serif;
+    --font-display: Inter, system-ui, sans-serif;
     --color-primary: #6248ff;
     --color-green: #acffd3;
     --color-grey: #494851;
@@ -90,7 +87,7 @@
     line-height: 1.5;
     -webkit-text-size-adjust: 100%;
     tab-size: 4;
-    font-family: var(--default-font-family, ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji");
+    font-family: var(--default-font-family, Inter, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji");
     font-feature-settings: var(--default-font-feature-settings, normal);
     font-variation-settings: var(--default-font-variation-settings, normal);
     -webkit-tap-highlight-color: transparent;
@@ -107,7 +104,7 @@
   h1, h2, h3, h4, h5, h6 {
     font-size: inherit;
     font-weight: inherit;
-    font-family: var(--font-display, "Instrument Serif", Georgia, serif);
+    font-family: var(--font-display, Inter, system-ui, sans-serif);
   }
   a {
     color: inherit;
@@ -10129,14 +10126,14 @@
             --tw-translate-x: 10px;
             translate: var(--tw-translate-x) var(--tw-translate-y);
   }
-  .instrument-serif-regular {
-    font-family: "Instrument Serif", serif;
+  .inter-regular {
+    font-family: Inter, system-ui, sans-serif;
     font-weight: 400;
     font-style: normal;
   }
 
-  .instrument-serif-regular-italic {
-    font-family: "Instrument Serif", serif;
+  .inter-regular-italic {
+    font-family: Inter, system-ui, sans-serif;
     font-weight: 400;
     font-style: italic;
   }

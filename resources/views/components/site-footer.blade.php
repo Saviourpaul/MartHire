@@ -35,6 +35,7 @@
 
                 <div class="nw-footer__group">
                     <h2>{{ __('Marthire') }}</h2>
+                    <a href="{{ route('services') }}">{{ __('Services') }}</a>
                     <a href="{{ route('how-it-works') }}">{{ __('How it works') }}</a>
                     <a href="{{ url('/About') }}">{{ __('About us') }}</a>
                     <a href="{{ url('/ContactUs') }}">{{ __('Contact us') }}</a>
@@ -54,6 +55,10 @@
 
         <div class="nw-footer__bottom">
             <p>&copy; {{ date('Y') }} Marthire. {{ __('All rights reserved.') }}</p>
+            <nav class="nw-footer__legal" aria-label="{{ __('Legal') }}">
+                <a href="{{ route('terms-of-service') }}">{{ __('Terms of Service') }}</a>
+                <a href="{{ route('privacy-policy') }}">{{ __('Privacy Policy') }}</a>
+            </nav>
             <span class="nw-footer__people">{{ __('People first. Always.') }}</span>
             <div class="nw-theme-control">
                 <x-icon name="sun" />

@@ -8,6 +8,7 @@
 
         <nav class="nw-desktop-nav" aria-label="{{ __('Main navigation') }}">
             <a href="{{ route('workable-jobs.index') }}" @if (request()->routeIs('workable-jobs.*')) aria-current="page" @endif>{{ __('Browse jobs') }}</a>
+            <a href="{{ route('services') }}" @if (request()->routeIs('services')) aria-current="page" @endif>{{ __('Services') }}</a>
             <a href="{{ route('how-it-works') }}" @if (request()->routeIs('how-it-works')) aria-current="page" @endif>{{ __('How it works') }}</a>
             <a href="{{ url('/') }}#for-organizations">{{ __('For organizations') }}</a>
             <a href="{{ route('organization-demo.create') }}" @if (request()->routeIs('organization-demo.*')) aria-current="page" @endif>{{ __('Request a demo') }}</a>
@@ -41,6 +42,7 @@
     <nav id="site-mobile-navigation" class="nw-mobile-nav" aria-label="{{ __('Mobile navigation') }}" x-show="open" x-cloak x-on:click="if ($event.target.closest('a')) open = false">
         <div class="nw-container">
             <a href="{{ route('workable-jobs.index') }}">{{ __('Browse jobs') }}</a>
+            <a href="{{ route('services') }}" @if (request()->routeIs('services')) aria-current="page" @endif>{{ __('Services') }}</a>
             <a href="{{ route('how-it-works') }}" @if (request()->routeIs('how-it-works')) aria-current="page" @endif>{{ __('How it works') }}</a>
             <a href="{{ url('/') }}#for-organizations">{{ __('For organizations') }}</a>
             <a href="{{ route('organization-demo.create') }}">{{ __('Request a demo') }}</a>

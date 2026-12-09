@@ -24,6 +24,8 @@ return [
 
     'fake' => filter_var(env('WORKABLE_FAKE', false), FILTER_VALIDATE_BOOLEAN),
 
+    'webhook_secret' => env('WORKABLE_WEBHOOK_SECRET'),
+
     'sync_empty_guard_min_open' => (int) env('WORKABLE_SYNC_EMPTY_GUARD_MIN_OPEN', 5),
 
     'schema_cache_minutes' => (int) env('WORKABLE_SCHEMA_CACHE_MINUTES', 15),
@@ -41,9 +43,8 @@ return [
         // Private disk uploaded resumes are stored on (never public, never served directly).
         'disk' => env('APPLICATION_DISK', 'local'),
 
-        // PLACEHOLDER consent version — the real privacy notice + version must be
-        // set by legal before go-live (data-protection regime is still TBD).
-        'consent_version' => env('APPLICATION_CONSENT_VERSION', 'placeholder-v0'),
+        // Stored with each application to identify the privacy notice shown at submission.
+        'consent_version' => env('APPLICATION_CONSENT_VERSION', 'marthire-privacy-2026-11-28'),
 
     ],
 
