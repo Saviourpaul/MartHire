@@ -21,7 +21,7 @@
 }
 
 .nw-onboarding-v2-shell {
-    width: min(100%, 640px);
+    width: min(100%, 1080px);
 }
 
 .nw-onboarding-v2-header {
@@ -53,17 +53,17 @@
 
 .nw-onboarding-v2-progress-summary {
     display: grid;
-    gap: 5px;
-    min-width: 148px;
+    gap: 7px;
+    min-width: 168px;
     color: var(--nw-muted);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     text-align: right;
 }
 
 .nw-onboarding-v2-progress-summary__track {
     width: 100%;
-    height: 4px;
+    height: 6px;
     overflow: hidden;
     background: var(--nw-line);
     border-radius: 999px;
@@ -78,17 +78,20 @@
 }
 
 .nw-onboarding-v2-logout {
-    padding: 7px 0;
+    min-height: 44px;
+    padding: 0 12px;
     color: var(--nw-muted);
     background: transparent;
     border: 0;
     font: inherit;
-    font-size: 12px;
+    font-size: 13px;
     cursor: pointer;
 }
 
 .nw-onboarding-v2-logout:hover {
     color: var(--nw-ink);
+    background: var(--nw-soft);
+    border-radius: 8px;
 }
 
 .nw-onboarding-v2-brand:focus-visible,
@@ -106,18 +109,19 @@
     width: 100%;
     overflow: hidden;
     background: var(--nw-paper);
-    border: 1px solid var(--nw-line);
-    border-radius: 16px;
+    border-radius: 20px;
+    box-shadow: 0 26px 80px rgb(3 42 94 / 12%);
 }
 
 .nw-onboarding-v2-stepper {
-    padding: 20px 30px 18px;
+    padding: 22px clamp(24px, 4vw, 44px) 18px;
     border-bottom: 1px solid var(--nw-line);
 }
 
 .nw-onboarding-v2-stepper__list {
     display: grid;
-    gap: 3px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -125,21 +129,24 @@
 
 .nw-onboarding-v2-stepper__item {
     position: relative;
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    min-height: 31px;
+    display: grid;
+    grid-template-rows: 32px minmax(32px, auto);
+    align-content: start;
+    justify-items: start;
+    gap: 8px;
+    min-width: 0;
+    min-height: 72px;
     color: var(--nw-muted);
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.35;
 }
 
 .nw-onboarding-v2-stepper__item:not(:last-child)::after {
     position: absolute;
-    top: 27px;
-    bottom: -5px;
-    left: 12px;
-    width: 1px;
+    top: 16px;
+    right: -18px;
+    left: 42px;
+    height: 1px;
     background: color-mix(in srgb, var(--nw-line) 65%, var(--nw-muted));
     content: '';
 }
@@ -156,16 +163,16 @@
 .nw-onboarding-v2-stepper__indicator {
     z-index: 1;
     display: grid;
-    flex: 0 0 25px;
-    width: 25px;
-    height: 25px;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
     place-items: center;
     color: var(--nw-muted);
     background: var(--nw-paper);
     border: 1px solid var(--nw-line);
     border-radius: 50%;
-    font-size: 10px;
-    font-weight: 600;
+    font-size: 12px;
+    font-weight: 700;
 }
 
 .nw-onboarding-v2-stepper__item.is-current .nw-onboarding-v2-stepper__indicator,
@@ -176,13 +183,14 @@
 }
 
 .nw-onboarding-v2-stepper__indicator .nw-icon {
-    width: 13px;
-    height: 13px;
+    width: 15px;
+    height: 15px;
 }
 
 .nw-onboarding-v2-stepper__label {
     min-width: 0;
-    overflow-wrap: anywhere;
+    max-width: 24ch;
+    overflow-wrap: break-word;
 }
 
 .nw-onboarding-v2-fragment {
@@ -216,7 +224,7 @@
 
 .nw-onboarding-v2-hero {
     position: relative;
-    min-height: 218px;
+    min-height: clamp(248px, 29vw, 340px);
     overflow: hidden;
     color: #fff;
     background: #18334a;
@@ -244,9 +252,9 @@
     position: relative;
     z-index: 1;
     display: flex;
-    min-height: 218px;
+    min-height: inherit;
     align-items: flex-end;
-    padding: 24px 30px;
+    padding: clamp(24px, 4vw, 42px);
 }
 
 .nw-onboarding-v2-hero__content {
@@ -254,7 +262,7 @@
 }
 
 .nw-onboarding-v2-hero__title {
-    max-width: 17ch;
+    max-width: 18ch;
     margin: 0 0 9px;
     color: #fff;
     font-family: var(--nw-display);
@@ -275,7 +283,9 @@
 }
 
 .nw-onboarding-v2-workflow {
-    padding: 27px 30px 30px;
+    width: min(100%, 820px);
+    margin-inline: auto;
+    padding: clamp(28px, 4vw, 42px) clamp(24px, 4vw, 40px) clamp(30px, 4vw, 42px);
 }
 
 .nw-onboarding-v2 {
@@ -337,7 +347,7 @@
 .nw-onboarding-v2-card__heading {
     margin: 0 0 7px;
     color: var(--nw-ink);
-    font-size: 21px;
+    font-size: 24px;
     font-weight: 600;
     line-height: 1.3;
     letter-spacing: -.02em;
@@ -348,7 +358,7 @@
     max-width: 66ch;
     margin: 0 0 21px;
     color: var(--nw-muted);
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.65;
     text-wrap: pretty;
 }
@@ -410,7 +420,8 @@
 
 .nw-onboarding-v2-optional-details summary {
     width: fit-content;
-    padding: 13px 2px 3px;
+    min-height: 44px;
+    padding: 10px 2px 3px;
     color: var(--nw-forest);
     cursor: pointer;
     font-size: 12px;
@@ -446,14 +457,16 @@
 }
 
 .nw-onboarding-v2-invitee .nw-button {
-    min-width: 42px;
-    min-height: 42px;
+    min-width: 44px;
+    min-height: 44px;
     padding-inline: 10px;
 }
 
 .nw-onboarding-v2-add {
     width: fit-content;
-    margin-top: 13px;
+    min-height: 44px;
+    margin-top: 5px;
+    padding: 10px 8px;
 }
 
 .nw-onboarding-v2-invite-results {
@@ -565,6 +578,38 @@
     pointer-events: none;
 }
 
+@media (max-width: 700px) {
+    .nw-onboarding-v2-stepper {
+        padding: 18px 24px 16px;
+    }
+
+    .nw-onboarding-v2-stepper__list {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 3px;
+    }
+
+    .nw-onboarding-v2-stepper__item {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        min-height: 44px;
+        font-size: 13px;
+    }
+
+    .nw-onboarding-v2-stepper__item:not(:last-child)::after {
+        top: 38px;
+        right: auto;
+        bottom: -9px;
+        left: 15px;
+        width: 1px;
+        height: auto;
+    }
+
+    .nw-onboarding-v2-stepper__label {
+        max-width: none;
+    }
+}
+
 @media (max-width: 620px) {
     .nw-onboarding-v2-frame {
         place-items: start center;
@@ -581,17 +626,17 @@
     }
 
     .nw-onboarding-v2-progress-summary {
-        min-width: 115px;
-        font-size: 10px;
+        min-width: 132px;
+        font-size: 11px;
     }
 
     .nw-onboarding-v2-stepper {
-        padding: 18px 20px 16px;
+        padding: 16px 20px 14px;
     }
 
     .nw-onboarding-v2-hero,
     .nw-onboarding-v2-hero__overlay {
-        min-height: 218px;
+        min-height: 232px;
     }
 
     .nw-onboarding-v2-hero__overlay {
@@ -599,7 +644,7 @@
     }
 
     .nw-onboarding-v2-workflow {
-        padding: 22px 20px 22px;
+        padding: 24px 20px 26px;
     }
 }
 
@@ -613,8 +658,8 @@
     }
 
     .nw-onboarding-v2-progress-summary {
-        min-width: 100px;
-        max-width: 124px;
+        min-width: 112px;
+        max-width: 138px;
     }
 
     .nw-onboarding-v2-progress-summary__track {
@@ -622,16 +667,17 @@
     }
 
     .nw-onboarding-v2-logout {
-        font-size: 11px;
+        padding-inline: 8px;
+        font-size: 12px;
     }
 
     .nw-onboarding-v2-hero,
     .nw-onboarding-v2-hero__overlay {
-        min-height: 206px;
+        min-height: 210px;
     }
 
     .nw-onboarding-v2-hero__overlay {
-        padding: 18px;
+        padding: 18px 20px;
     }
 
     .nw-onboarding-v2-hero__title {
@@ -692,6 +738,26 @@
     .nw-onboarding-v2-actions-row--finish .nw-onboarding-v2-actions-row__right form,
     .nw-onboarding-v2-actions-row--finish .nw-onboarding-v2-actions-row__right .nw-button {
         width: 100%;
+    }
+}
+
+@media (max-height: 760px) and (min-width: 701px) {
+    .nw-onboarding-v2-frame {
+        place-items: start center;
+        padding-block: 18px 28px;
+    }
+
+    .nw-onboarding-v2-header {
+        margin-bottom: 14px;
+    }
+
+    .nw-onboarding-v2-hero,
+    .nw-onboarding-v2-hero__overlay {
+        min-height: clamp(230px, 27vw, 300px);
+    }
+
+    .nw-onboarding-v2-workflow {
+        padding-block: 24px 30px;
     }
 }
 

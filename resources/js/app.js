@@ -21,6 +21,77 @@ import { createDeferredPhoneInitializer } from './deferred-phone';
 import { initializeOrganizationOnboardingTransitions, registerOrganizationOnboarding } from './organization-onboarding';
 import { registerOrganizationImageUpload } from './organization-image-upload';
 
+/**
+ * x-collapse directive for smooth height transitions on disclosure content
+ * Usage: <div x-show="open" x-collapse x-cloak>Content</div>
+ * Works automatically with x-show - no expression needed.
+ */
+Alpine.directive('collapse', (el, { expression }, { evaluateLater, effect, cleanup }) => {
+    // If no expression provided, try to get it from x-show attribute
+    const showExpression = expression || el.getAttribute('x-show') || 'true';
+    const getShouldShow = evaluateLater(showExpression);
+
+    let transitioning = false;
+
+    const update = () => {
+        getShouldShow((shouldShow) => {
+            if (shouldShow && !el.hidden) return; // Already shown
+            if (!shouldShow && el.hidden) return; // Already hidden
+
+            if (transitioning) return;
+            transitioning = true;
+
+            if (shouldShow) {
+                // Show: measure content height, then animate
+                el.hidden = false;
+                el.style.height = 'auto';
+                const targetHeight = el.scrollHeight + 'px';
+                el.style.height = '0px';
+                // Force reflow
+                el.offsetHeight;
+                el.style.transition = 'height 0.2s ease, opacity 0.2s ease';
+                el.style.height = targetHeight;
+                el.style.opacity = '1';
+
+                const onTransitionEnd = () => {
+                    el.style.height = 'auto';
+                    el.style.transition = '';
+                    el.removeEventListener('transitionend', onTransitionEnd);
+                    transitioning = false;
+                };
+                el.addEventListener('transitionend', onTransitionEnd);
+            } else {
+                // Hide: animate to 0
+                el.style.height = el.scrollHeight + 'px';
+                el.style.transition = 'height 0.2s ease, opacity 0.2s ease';
+                el.offsetHeight;
+                el.style.height = '0px';
+                el.style.opacity = '0';
+
+                const onTransitionEnd = () => {
+                    el.hidden = true;
+                    el.style.height = '';
+                    el.style.transition = '';
+                    el.style.opacity = '';
+                    el.removeEventListener('transitionend', onTransitionEnd);
+                    transitioning = false;
+                };
+                el.addEventListener('transitionend', onTransitionEnd);
+            }
+        });
+    };
+
+    effect(update);
+
+    // Cleanup on destroy
+    cleanup(() => {
+        el.style.height = '';
+        el.style.transition = '';
+        el.style.opacity = '';
+        el.hidden = false;
+    });
+});
+
 window.Alpine = Alpine;
 Alpine.data('notificationMenu', () => ({
     open: false,

@@ -258,7 +258,7 @@ export function initializeLiveTables({ document: doc = document, window: win = w
         scan();
         regions.forEach((state) => {
             if (local && detail.origin === instance && detail.source === state.id) return;
-            if (topicsOverlap(state.topics, Array.isArray(detail.topics) ? detail.topics : [])) refresh(state, undefined, { background: true });
+            if (topicsOverlap(state.topics, Array.isArray(detail.topics) ? detail.topics : [])) refresh(state, undefined, { background: true, history: false });
         });
     }
     listen(win, 'nw:data-changed', (event) => {
@@ -274,7 +274,7 @@ export function initializeLiveTables({ document: doc = document, window: win = w
     listen(win, 'popstate', () => { scan(); regions.forEach((state) => { if (!protectedEdits(state)) refresh(state, win.location.href, { history: 'replace' }); }); });
     scan();
     const polling = win.setInterval(() => {
-        regions.forEach((state) => { if (Number(state.root.dataset.liveInterval || 0) > 0 && !state.loading) refresh(state, undefined, { background: true }); });
+        regions.forEach((state) => { if (Number(state.root.dataset.liveInterval || 0) > 0 && !state.loading) refresh(state, undefined, { background: true, history: false }); });
     }, 30000);
     queueMicrotask(() => {
         const signal = doc.querySelector('[data-live-changes]');

@@ -1,0 +1,428 @@
+/* ==========================================================================
+   Employer Job Card — Modern Card-Based Layout
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Main Job Card Container
+   -------------------------------------------------------------------------- */
+.nw-job-card {
+    background: var(--nw-paper);
+    border: 1px solid var(--nw-line);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.nw-job-card--detail {
+    margin-bottom: 24px;
+}
+
+/* --------------------------------------------------------------------------
+   Job Card Header
+   -------------------------------------------------------------------------- */
+.nw-job-card__header {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 24px 24px 0;
+}
+
+.nw-job-card__logo {
+    flex-shrink: 0;
+}
+
+.nw-job-card__logo-image {
+    width: 76px;
+    height: 76px;
+    border-radius: 16px;
+    object-fit: cover;
+    background: var(--nw-soft);
+}
+
+.nw-job-card__identity {
+    flex: 1;
+    min-width: 0;
+}
+
+.nw-job-card__company {
+    margin: 0 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--nw-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.nw-job-card__title {
+    margin: 0 0 12px;
+    font-family: var(--nw-display);
+    font-size: clamp(28px, 3.5vw, 40px);
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+}
+
+.nw-job-card__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+/* --------------------------------------------------------------------------
+   Job Card Actions Dropdown
+   -------------------------------------------------------------------------- */
+.nw-job-card__actions {
+    flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Meta Grid — 2/3/4 column responsive grid
+   -------------------------------------------------------------------------- */
+.nw-job-card__meta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    padding: 20px 24px;
+    border-top: 1px solid var(--nw-line);
+    background: var(--nw-soft);
+}
+
+@media (min-width: 768px) {
+    .nw-job-card__meta-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+@media (min-width: 1024px) {
+    .nw-job-card__meta-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+.nw-job-card__meta-item {
+    display: flex;
+    gap: 12px;
+    min-width: 0;
+}
+
+.nw-job-card__meta-icon {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--nw-paper);
+    color: var(--nw-muted);
+}
+
+.nw-job-card__meta-icon .nw-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.nw-job-card__meta-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.nw-job-card__meta-label {
+    margin: 0 0 2px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--nw-muted);
+}
+
+.nw-job-card__meta-value {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--nw-ink);
+    overflow-wrap: anywhere;
+}
+
+.nw-job-card__meta-value .nw-link {
+    font-weight: 500;
+}
+
+.nw-job-card__meta-value .nw-link:hover {
+    text-decoration: underline;
+}
+
+/* --------------------------------------------------------------------------
+   Identity Verification Reason
+   -------------------------------------------------------------------------- */
+.nw-job-card__identity-reason {
+    display: flex;
+    gap: 12px;
+    padding: 16px 24px;
+    border-top: 1px solid var(--nw-line);
+    background: var(--nw-mint-subtle, #e6f7ed);
+    border-radius: 0 0 12px 12px;
+    margin-bottom: 24px;
+}
+
+.nw-job-card__identity-icon {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--nw-mint);
+    color: var(--nw-ink);
+}
+
+.nw-job-card__identity-icon .nw-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.nw-job-card__identity-reason strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--nw-ink);
+}
+
+.nw-job-card__identity-reason p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--nw-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Screening Questions Preview
+   -------------------------------------------------------------------------- */
+.nw-job-card__screening {
+    padding: 20px 24px 24px;
+    border-top: 1px solid var(--nw-line);
+}
+
+.nw-job-card__section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 16px;
+    font-family: var(--nw-display);
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--nw-ink);
+}
+
+.nw-job-card__section-title .nw-icon {
+    width: 20px;
+    height: 20px;
+    color: var(--nw-muted);
+}
+
+.nw-job-card__questions {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.nw-job-card__question {
+    display: flex;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--nw-line);
+}
+
+.nw-job-card__question:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.nw-job-card__question-number {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    border-radius: 6px;
+    background: var(--nw-soft);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--nw-muted);
+}
+
+.nw-job-card__question-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.nw-job-card__question-content strong {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--nw-ink);
+    line-height: 1.4;
+}
+
+.nw-job-card__options {
+    margin: 8px 0 0;
+    padding: 0 0 0 16px;
+    list-style: disc;
+    font-size: 12px;
+    color: var(--nw-muted);
+}
+
+.nw-job-card__options li {
+    margin-bottom: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   Description Panel (extends nw-panel)
+   -------------------------------------------------------------------------- */
+.nw-job-card__description {
+    margin-bottom: 24px;
+}
+
+.nw-job-card__content {
+    max-width: 80ch;
+}
+
+/* --------------------------------------------------------------------------
+   Status Badge — enhanced for card header
+   -------------------------------------------------------------------------- */
+.nw-job-card__status {
+    font-size: 12px;
+    padding: 4px 10px;
+}
+
+/* --------------------------------------------------------------------------
+   Workplace Type Badge
+   -------------------------------------------------------------------------- */
+.nw-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 550;
+    line-height: 1.5;
+}
+
+.nw-badge--workplace {
+    background: var(--nw-peach);
+    color: var(--nw-ink);
+}
+
+.nw-badge--count {
+    margin-left: 8px;
+    padding: 2px 8px;
+    background: var(--nw-soft);
+    color: var(--nw-muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.nw-badge--type {
+    background: var(--nw-accent-subtle, #e8efff);
+    color: var(--nw-accent, #3b5bdb);
+    font-size: 10px;
+    text-transform: capitalize;
+}
+
+/* --------------------------------------------------------------------------
+   Empty State Enhancement
+   -------------------------------------------------------------------------- */
+.nw-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 40px 24px;
+}
+
+.nw-empty__icon {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 16px;
+    color: var(--nw-muted);
+    opacity: 0.5;
+}
+
+.nw-empty__icon .nw-icon {
+    width: 48px;
+    height: 48px;
+}
+
+.nw-job-team__empty .nw-empty {
+    padding: 32px 24px;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive Adjustments
+   -------------------------------------------------------------------------- */
+@media (max-width: 640px) {
+    .nw-job-card__header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+        padding: 20px 20px 0;
+    }
+
+    .nw-job-card__actions {
+        align-self: flex-end;
+        margin-top: -40px;
+        margin-right: -4px;
+    }
+
+    .nw-job-card__meta-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+        padding: 16px 20px;
+    }
+
+    .nw-job-card__meta-item {
+        gap: 10px;
+    }
+
+    .nw-job-card__meta-icon {
+        width: 32px;
+        height: 32px;
+    }
+
+    .nw-job-card__identity-reason {
+        padding: 12px 20px;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .nw-job-card__screening {
+        padding: 16px 20px 20px;
+    }
+
+    .nw-job-card__question {
+        gap: 10px;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Print Styles
+   -------------------------------------------------------------------------- */
+@media print {
+    .nw-job-card__actions,
+    .nw-job-team__actions {
+        display: none;
+    }
+
+    .nw-job-card {
+        border: 1px solid #ccc;
+        box-shadow: none;
+    }
+
+    .nw-job-card__meta-grid {
+        background: #f5f5f5;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
