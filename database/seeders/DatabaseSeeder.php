@@ -15,6 +15,9 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // Seed world data (countries, states, cities, etc.)
+        $this->call(WorldSeeder::class);
+
         User::factory()->admin()->create([
             'first_name' => 'Admin',
             'last_name' => 'User',
