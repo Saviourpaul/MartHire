@@ -41,6 +41,13 @@
             <x-input-error id="password_confirmation-error" :messages="$errors->get('password_confirmation')" />
         </div>
 
+        <p class="nw-form-hint">
+            {{ __('By creating an account, you agree to our') }}
+            <a href="{{ route('terms-of-service') }}">{{ __('Terms of Service') }}</a>
+            {{ __('and acknowledge our') }}
+            <a href="{{ route('privacy-policy') }}">{{ __('Privacy Policy') }}</a>.
+        </p>
+
         <x-primary-button>{{ __('Create account') }} </x-primary-button>
     </form>
 
