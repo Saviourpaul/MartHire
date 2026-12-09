@@ -136,6 +136,7 @@
                                         <input type="checkbox" name="confirm" value="1" @checked(old('confirm')) aria-describedby="field-confirm-error" x-on:change="clear('confirm')">
                                         <span>{{ __('I confirm these details are correct, and I’m happy for Marthire to share them with :company for this application.', ['company' => $company]) }}</span>
                                     </label>
+                                    <p class="nw-form-hint">{{ __('Read our') }} <a href="{{ route('privacy-policy') }}">{{ __('Privacy Policy') }}</a> {{ __('to learn how application details are handled.') }}</p>
                                     <p class="nw-field__error" id="field-confirm-error" role="alert" x-show="error('confirm')" x-text="error('confirm')" x-cloak></p>
                                 </div>
 

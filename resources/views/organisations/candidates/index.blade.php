@@ -11,7 +11,6 @@
     </x-slot>
 
     @fragment('organization-candidates')
-    <div data-live-table="organization-candidates" data-live-topics="candidates,applications,interviews,jobs,team" data-live-pages="page" data-live-interval="30000" data-live-url="{{ request()->fullUrl() }}">
     <form method="GET" action="{{ route($routeName) }}" role="search" data-live-filter>
         @if ($statusFilter)
             <input type="hidden" name="stage" value="{{ $statusFilter->value }}">

@@ -2,14 +2,14 @@
     <section class="nw-demo-page" aria-labelledby="demo-title">
         <div class="nw-demo-page__inner">
             <div class="nw-demo-page__story">
-                <h1 id="demo-title">{{ __('See how MarHire can work for your business') }}</h1>
-                <p>{{ __('Explore a clearer way to manage candidates, interviews, and your hiring workflow from start to finish.') }}</p>
+                <h1 id="demo-title">See how MartHire can work for your business</h1>
+                <p>Explore a clearer way to manage candidates, interviews, and your hiring workflow from start to finish.</p>
                 <ul class="nw-demo-page__benefits">
-                    <li><x-icon name="check" /> {{ __('Keep candidates and hiring activity in one workspace') }}</li>
-                    <li><x-icon name="check" /> {{ __('Coordinate interviews and team feedback') }}</li>
-                    <li><x-icon name="check" /> {{ __('Give your hiring team permissions that fit their roles') }}</li>
-                    <li><x-icon name="check" /> {{ __('Track every applicant through a clear pipeline') }}</li>
-                    <li><x-icon name="check" /> {{ __('Build an organization workspace around your needs') }}</li>
+                    <li><x-icon name="check" />Keep candidates and hiring activity in one workspace</li>
+                    <li><x-icon name="check" />Coordinate interviews and team feedback</li>
+                    <li><x-icon name="check" />Give your hiring team permissions that fit their roles</li>
+                    <li><x-icon name="check" />Track every applicant through a clear pipeline</li>
+                    <li><x-icon name="check" />Build an organization workspace around your needs</li>
                 </ul>
                 <div class="nw-demo-page__mark" aria-hidden="true"><x-icon name="briefcase" /></div>
             </div>
@@ -18,11 +18,11 @@
                 @if (session('demo-request-submitted'))
                     <div class="nw-demo-card__success" role="status">
                         <span class="nw-demo-card__success-icon"><x-icon name="check" /></span>
-                        <h2 id="demo-form-title">{{ __('Thanks for your interest') }}</h2>
-                        <p>{{ __('Your request is with our team. We will contact you at your business email to arrange the next step.') }}</p>
+                        <h2 id="demo-form-title">Thanks for your interest</h2>
+                        <p>Your request is with our team. We will contact you at your business email to arrange the next step.</p>
                     </div>
                 @else
-                    <h2 id="demo-form-title">{{ __('Request a demo') }}</h2>
+                    <h2 id="demo-form-title">Request a demo</h2>
                     @if ($errors->any())
                         <div class="nw-notice nw-notice--error" role="alert">{{ $errors->first() }}</div>
                     @endif
@@ -30,7 +30,7 @@
                     <form method="POST" action="{{ route('organization-demo.store') }}" class="nw-form-stack">
                         @csrf
                         <div class="nw-sr-only" aria-hidden="true">
-                            <label for="website">{{ __('Leave this field empty') }}</label>
+                            <label for="website">Leave this field empty</label>
                             <input id="website" name="website" type="text" value="" tabindex="-1" autocomplete="off">
                         </div>
                         <div class="nw-form-row nw-form-row--fields">
@@ -77,6 +77,10 @@
                             <x-input-error :messages="$errors->get('organization_size')" />
                         </div>
 
+                        <p class="nw-form-hint">
+                           We use these details to respond to your request. See our
+                            <a href="{{ route('privacy-policy') }}">Privacy Policy</a>.
+                        </p>
                         <button type="submit" class="nw-button nw-button--primary nw-demo-card__submit">Submit <x-icon name="arrow-right" /></button>
                     </form>
                 @endif

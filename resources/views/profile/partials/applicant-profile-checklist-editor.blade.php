@@ -51,8 +51,7 @@
     <section x-show="activeSection === 'employment'" x-cloak aria-labelledby="profile-editor-employment-heading">
         <h3 id="profile-editor-employment-heading">{{ __('Employment and skills') }}</h3>
         @foreach ($applicantProfile->employments as $employment)
-            <details class="nw-profile-record">
-                <summary><strong>{{ $employment->title }}</strong><span>{{ $employment->company }}</span></summary>
+            <x-disclosure class="nw-profile-record" :summary="\Illuminate\Support\HtmlString::from('<strong>' . e($employment->title) . '</strong><span>' . e($employment->company) . '</span>')" :open="false">
                 <form method="POST" action="{{ route('profile.employments.update', $employment) }}"
                     class="nw-settings-form" data-applicant-profile-async-form>
                     @csrf @method('PATCH')
@@ -60,10 +59,9 @@
                     <div class="nw-settings-form__actions"><button class="nw-button nw-button--primary"
                             type="submit">{{ __('Save employment') }}</button></div>
                 </form>
-            </details>
+            </x-disclosure>
         @endforeach
-        <details class="nw-profile-add" @if ($applicantProfile->employments->isEmpty()) open @endif>
-            <summary class="nw-button nw-button--outline">{{ __('Add employment') }}</summary>
+        <x-disclosure class="nw-profile-add" summary="{{ __('Add employment') }}" :open="$applicantProfile->employments->isEmpty()">
             <form method="POST" action="{{ route('profile.employments.store') }}" class="nw-settings-form"
                 data-applicant-profile-async-form>
                 @csrf
@@ -71,7 +69,7 @@
                 <div class="nw-settings-form__actions"><button class="nw-button nw-button--primary"
                         type="submit">{{ __('Add employment') }}</button></div>
             </form>
-        </details>
+        </x-disclosure>
         <form method="POST" action="{{ route('profile.skills.update') }}"
             class="nw-settings-form nw-profile-editor__skills" data-applicant-profile-async-form>
             @csrf @method('PATCH')
@@ -90,9 +88,7 @@
     <section x-show="activeSection === 'education'" x-cloak aria-labelledby="profile-editor-education-heading">
         <h3 id="profile-editor-education-heading">{{ __('Education') }}</h3>
         @foreach ($applicantProfile->educations as $education)
-            <details class="nw-profile-record">
-                <summary><strong>{{ $education->qualification }}</strong><span>{{ $education->institution }}</span>
-                </summary>
+            <x-disclosure class="nw-profile-record" :summary="\Illuminate\Support\HtmlString::from('<strong>' . e($education->qualification) . '</strong><span>' . e($education->institution) . '</span>')" :open="false">
                 <form method="POST" action="{{ route('profile.education.update', $education) }}"
                     class="nw-settings-form" data-applicant-profile-async-form>
                     @csrf @method('PATCH')
@@ -100,10 +96,9 @@
                     <div class="nw-settings-form__actions"><button class="nw-button nw-button--primary"
                             type="submit">{{ __('Save education') }}</button></div>
                 </form>
-            </details>
+            </x-disclosure>
         @endforeach
-        <details class="nw-profile-add" @if ($applicantProfile->educations->isEmpty()) open @endif>
-            <summary class="nw-button nw-button--outline">{{ __('Add education') }}</summary>
+        <x-disclosure class="nw-profile-add" summary="{{ __('Add education') }}" :open="$applicantProfile->educations->isEmpty()">
             <form method="POST" action="{{ route('profile.education.store') }}" class="nw-settings-form"
                 data-applicant-profile-async-form>
                 @csrf
@@ -111,7 +106,7 @@
                 <div class="nw-settings-form__actions"><button class="nw-button nw-button--primary"
                         type="submit">{{ __('Add education') }}</button></div>
             </form>
-        </details>
+        </x-disclosure>
     </section>
 
     <section x-show="activeSection === 'online_profiles'" x-cloak aria-labelledby="profile-editor-links-heading">

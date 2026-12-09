@@ -1,4 +1,16 @@
 <x-guest-layout :title="__('Set up your organization account')" :description="__('Create your approved MarHire organization account.')">
+    <figure class="nw-organization-setup-photo">
+        <img
+            src="{{ asset('images/photo-1758876203026-99a024dc43b9-960.jpg') }}"
+            srcset="{{ asset('images/photo-1758876203026-99a024dc43b9-640.jpg') }} 640w, {{ asset('images/photo-1758876203026-99a024dc43b9-960.jpg') }} 960w, {{ asset('images/photo-1758876203026-99a024dc43b9-1600.jpg') }} 1600w"
+            sizes="(min-width: 480px) 420px, calc(100vw - 48px)"
+            width="1600"
+            height="900"
+            alt="{{ __('Colleagues reviewing a project together on a laptop.') }}"
+            fetchpriority="high"
+            decoding="async">
+    </figure>
+
     <header class="nw-auth-heading">
         <h1 id="auth-heading">{{ __('Set up your account') }}</h1>
         <p>{{ __('Create the account for :company. This one-time setup link expires :date.', ['company' => $demoRequest->company_name, 'date' => $demoRequest->setup_expires_at?->timezone(config('app.timezone'))->format('M j, Y g:i A')]) }}</p>

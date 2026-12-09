@@ -14,7 +14,7 @@
 <form method="POST"
       action="{{ $isEdit ? route('organisations.jobs.update', $job) : route('organisations.jobs.store') }}"
       enctype="multipart/form-data"
-      class="nw-form-stack"
+      class="nw-form-stack nw-job-form"
       x-data="jobForm({ maxLength: {{ JobDescription::MAX_LENGTH }}, storageKey: '{{ $isEdit ? 'job-edit-'.$job->slug : 'job-create' }}', screeningQuestions: @js($initialScreeningQuestions), requiresIdentityDocument: @js((bool) old('requires_identity_document', $job?->requires_identity_document ?? false)) })"
       x-on:submit="allowSubmit()">
     @csrf
@@ -136,24 +136,6 @@
         <p class="nw-form-hint"><span x-text="count">0</span> / {{ JobDescription::MAX_LENGTH }} {{ __('characters') }}</p>
         <x-input-error :messages="$errors->get('description')" />
     </div>
-
-    <section class="nw-form-section nw-job-identity-requirement" aria-labelledby="identity-requirement-heading">
-        <div>
-            <h2 id="identity-requirement-heading">{{ __('Government identification') }}</h2>
-            <p class="nw-form-hint">{{ __('Applicants must submit a government-issued identification document. Add a role-specific explanation when this vacancy has additional verification requirements.') }}</p>
-        </div>
-        <label class="nw-checkbox-label">
-            <input class="nw-checkbox" type="checkbox" name="requires_identity_document" value="1" x-model="requiresIdentityDocument">
-            <span>{{ __('This role has additional identity verification requirements') }}</span>
-        </label>
-        <div x-show="requiresIdentityDocument" x-cloak>
-            <label class="nw-label" for="identity_requirement_reason">{{ __('Explain the additional verification need') }} <span class="nw-required" aria-hidden="true">*</span></label>
-            <textarea class="nw-input nw-textarea" id="identity_requirement_reason" name="identity_requirement_reason" rows="3" minlength="10" maxlength="255" x-bind:required="requiresIdentityDocument" x-bind:disabled="!requiresIdentityDocument">{{ old('identity_requirement_reason', $job?->identity_requirement_reason) }}</textarea>
-            <p class="nw-form-hint">{{ __('This explanation is shown to applicants before they submit their identification document.') }}</p>
-            <x-input-error :messages="$errors->get('identity_requirement_reason')" />
-        </div>
-    </section>
-
     <section class="nw-form-section nw-screening-builder" aria-labelledby="screening-questions-heading">
         <div class="nw-screening-builder__heading">
             <div>
@@ -197,12 +179,11 @@
                             <button type="button" class="nw-link nw-link--small" x-on:click="addScreeningOption(question)" x-bind:disabled="question.options.length >= 10">{{ __('Add option') }}</button>
                         </div>
                     </template>
-                    <p class="nw-form-hint nw-screening-question__required">{{ __('Required for applicants') }}</p>
                 </article>
             </template>
             <p class="nw-screening-builder__empty" x-show="screeningQuestions.length === 0">{{ __('No screening questions yet. Add questions that are specific to this vacancy.') }}</p>
         </div>
-        <button type="button" class="nw-button nw-button--outline nw-button--small" x-on:click="addScreeningQuestion()" x-bind:disabled="screeningQuestions.length >= 15"><x-icon name="plus" /> {{ __('Add screening question') }}</button>
+        <button type="button" class="nw-button nw-button--outline nw-button--small nw-button--block" x-on:click="addScreeningQuestion()" x-bind:disabled="screeningQuestions.length >= 15"><x-icon name="plus" /> {{ __('Add screening question') }}</button>
         @foreach ($errors->getMessages() as $key => $messages)
             @if (str_starts_with($key, 'screening_questions'))
                 <p class="nw-field__error" role="alert">{{ $messages[0] }}</p>
