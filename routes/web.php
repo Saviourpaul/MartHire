@@ -342,4 +342,70 @@ Route::middleware(['auth', 'organization.onboarding.complete'])->group(function 
     Route::get('lookups/locations/cities', [LocationController::class, 'cities'])->name('locations.cities');
 });
 
+// Email template preview routes (for testing)
+if (app()->environment('local')) {
+    Route::get('/email-test/{template}', function (string $template) {
+        $templates = [
+            'welcome' => ['view' => 'emails.welcome', 'data' => ['dashboardUrl' => route('dashboard')]],
+            'security-notice' => ['view' => 'emails.security-notice', 'data' => ['message' => 'Your password was changed successfully.']],
+            'verification-code' => ['view' => 'emails.verification-code', 'data' => ['code' => '123456', 'minutes' => 10]],
+            'reset-password' => ['view' => 'emails.auth.reset-password', 'data' => [
+                'user' => (object) ['first_name' => 'John', 'name' => 'John Doe'],
+                'url' => 'http://example.com/reset',
+                'expires' => 60,
+            ]],
+            'interview-message' => ['view' => 'emails.interview-message', 'data' => [
+                'subject' => 'Interview Invitation',
+                'organizationName' => 'Acme Corp',
+                'body' => 'You have been invited to interview for the Software Engineer position.',
+                'confirmUrl' => 'http://example.com/confirm',
+                'declineUrl' => 'http://example.com/decline',
+            ]],
+            'workflow-alert' => ['view' => 'emails.workflow-alert', 'data' => [
+                'title' => 'Application Status Update',
+                'alertMessage' => 'Your application for Software Engineer at Acme Corp has been moved to the next stage.',
+                'actionUrl' => 'http://example.com/application/123',
+            ]],
+            'security-challenge' => ['view' => 'emails.security-challenge', 'data' => [
+                'greeting' => 'Hello John,',
+                'code' => '789012',
+                'purposeLabel' => 'verify your identity',
+            ]],
+            'team-invitation' => ['view' => 'emails.team-invitation', 'data' => [
+                'firstName' => 'John',
+                'organizationName' => 'Acme Corp',
+                'roleLabel' => 'Hiring Manager',
+                'actionUrl' => 'http://example.com/team-invitation/abc123',
+                'expiresAt' => 'Dec 15, 2024, 5:00 PM',
+            ]],
+            'demo-request' => ['view' => 'emails.demo-request', 'data' => [
+                'subject' => 'New Demo Request',
+                'greeting' => 'Hello Admin,',
+                'lines' => [
+                    'A new demo request has been submitted.',
+                    'Company: Acme Corp',
+                    'Contact: John Doe',
+                ],
+                'actionLabel' => 'Review Request',
+                'actionUrl' => 'http://example.com/admin/demo-requests/1',
+            ]],
+            'demo-setup' => ['view' => 'emails.demo-setup', 'data' => [
+                'url' => 'http://example.com/organization-setup/token123',
+                'contactName' => 'John Doe',
+                'companyName' => 'Acme Corp',
+                'expiresInDays' => 7,
+            ]],
+        ];
+
+        if (!isset($templates[$template])) {
+            abort(404, 'Template not found');
+        }
+
+        // Render the email view directly (it already uses mail::message component which handles Markdown rendering)
+        $html = view($templates[$template]['view'], $templates[$template]['data'])->render();
+
+        return response($html)->header('Content-Type', 'text/html');
+    })->name('email-test');
+}
+
 require __DIR__.'/auth.php';
