@@ -136,6 +136,11 @@ return [
         'privacy_url' => env('MAIL_FOOTER_PRIVACY_URL'),
         'terms_url' => env('MAIL_FOOTER_TERMS_URL'),
         'unsubscribe_url' => env('MAIL_FOOTER_UNSUBSCRIBE_URL'),
+        'linkedin_url' => env('MAIL_FOOTER_LINKEDIN_URL', 'https://linkedin.com/company/marthire'),
+        'twitter_url' => env('MAIL_FOOTER_TWITTER_URL', 'https://twitter.com/marthirerecruit'),
+        'github_url' => env('MAIL_FOOTER_GITHUB_URL'),
+        'instagram_url' => env('MAIL_FOOTER_INSTAGRAM_URL', 'https://www.instagram.com/marthirerecruit/'),
+        'facebook_url' => env('MAIL_FOOTER_FACEBOOK_URL', 'https://www.facebook.com/Marthirerecruit/'),
     ],
 
     'markdown' => [
