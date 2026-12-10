@@ -5,7 +5,7 @@
 
 {{ __('We received a request to reset the password for your :app account.', ['app' => config('app.name')]) }}
 
-@component('mail::button', ['url' => $url])
+@component('mail::button', ['url' => $url, 'color' => 'primary'])
 {{ __('Reset password') }}
 @endcomponent
 
@@ -13,6 +13,6 @@
 
 {{ __('If you did not request a password reset, you can ignore this email. Your password will remain unchanged.') }}
 
-{{ __('Thanks,') }}<br>
-{{ config('app.name') }}
+Thanks,<br>
+The Marthire Team
 @endcomponent
