@@ -50,12 +50,30 @@ class TeamInvitationNotification extends Notification implements ShouldBeEncrypt
      */
     public function toMail(object $notifiable): MailMessage
     {
+        $invitation = TeamInvitation::withoutGlobalScope(OrganizationScope::class)->findOrFail($this->invitationId);
+
+        // Determine first name - use notifiable's first_name if available (User model),
+        // otherwise extract from email or use generic greeting
+        $firstName = 'there';
+        if ($notifiable instanceof User) {
+            $firstName = $notifiable->first_name ?? 'there';
+        } elseif ($notifiable instanceof AnonymousNotifiable) {
+            $email = (string) $notifiable->routeNotificationFor('mail');
+            if ($email && str_contains($email, '@')) {
+                $localPart = explode('@', $email)[0];
+                $firstName = ucfirst(str_replace(['.', '_', '-'], ' ', $localPart));
+            }
+        }
+
         return (new MailMessage)
             ->subject('Join '.$this->organizationName.' on '.app(PlatformSettingsService::class)->current()->display_name)
-            ->line('You have been invited to join '.$this->organizationName.' as '.$this->role->label().'.')
-            ->action('Review invitation', route('team-invitations.show', $this->token))
-            ->line('This invitation expires on '.TeamInvitation::withoutGlobalScope(OrganizationScope::class)->findOrFail($this->invitationId)->expires_at->format('M j, Y, g:i A').'. It can only be used with the invited email address.')
-            ->line('Review the invitation to accept or decline it.');
+            ->markdown('emails.team-invitation', [
+                'firstName' => $firstName,
+                'organizationName' => $this->organizationName,
+                'roleLabel' => $this->role->label(),
+                'actionUrl' => route('team-invitations.show', $this->token),
+                'expiresAt' => $invitation->expires_at->format('M j, Y, g:i A'),
+            ]);
     }
 
     /**

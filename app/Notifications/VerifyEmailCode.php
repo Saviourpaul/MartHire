@@ -6,7 +6,6 @@ use App\Services\PlatformSettingsService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use Illuminate\Support\HtmlString;
 use SensitiveParameter;
 
 class VerifyEmailCode extends Notification
@@ -30,13 +29,9 @@ class VerifyEmailCode extends Notification
 
         return (new MailMessage)
             ->subject('Your '.$appName.' verification code')
-            ->greeting('Verify your email')
-            ->line('Use this code to verify your email address and finish signing in:')
-            ->line(new HtmlString(
-                '<div style="text-align:center;font-size:32px;font-weight:bold;letter-spacing:8px;margin:24px 0;">'
-                .e($this->code).'</div>'
-            ))
-            ->line("This code expires in {$minutes} minutes.")
-            ->line('If you did not request this code, you can safely ignore this email.');
+            ->markdown('emails.verification-code', [
+                'code' => $this->code,
+                'minutes' => $minutes,
+            ]);
     }
 }

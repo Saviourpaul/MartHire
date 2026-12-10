@@ -31,16 +31,14 @@ class OrganizationDemoRequestEmail extends Notification implements ShouldBeEncry
 
     public function toMail(object $notifiable): MailMessage
     {
-        $message = (new MailMessage)->subject($this->subject)->greeting($this->greeting);
-
-        foreach ($this->lines as $line) {
-            $message->line($line);
-        }
-
-        if (filled($this->actionLabel) && filled($this->actionUrl)) {
-            $message->action($this->actionLabel, $this->actionUrl);
-        }
-
-        return $message->salutation('The MarHire team');
+        return (new MailMessage)
+            ->subject($this->subject)
+            ->markdown('emails.demo-request', [
+                'subject' => $this->subject,
+                'greeting' => $this->greeting,
+                'lines' => $this->lines,
+                'actionLabel' => $this->actionLabel,
+                'actionUrl' => $this->actionUrl,
+            ]);
     }
 }
