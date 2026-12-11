@@ -434,6 +434,12 @@
     animation: nw-fade-in .4s ease-out both;
 }
 
+.nw-comparison-category:nth-child(1) { animation-delay: 0ms; }
+.nw-comparison-category:nth-child(2) { animation-delay: 100ms; }
+.nw-comparison-category:nth-child(3) { animation-delay: 200ms; }
+.nw-comparison-category:nth-child(4) { animation-delay: 300ms; }
+.nw-comparison-category:nth-child(5) { animation-delay: 400ms; }
+
 .nw-comparison-category summary {
     display: flex;
     align-items: center;
