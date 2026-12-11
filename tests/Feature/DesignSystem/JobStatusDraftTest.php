@@ -3,10 +3,10 @@
 use App\Enums\JobStatus;
 use Illuminate\Support\Facades\Blade;
 
-test('a draft job status renders its badge without error', function () {
+test('a draft job status renders its current neutral badge without error', function () {
     $html = Blade::render('<x-status-badge :status="$s" />', ['s' => JobStatus::Draft]);
 
-    expect($html)->toContain('Draft')->toContain('nw-status--draft');
+    expect($html)->toContain('Draft')->toContain('nw-status--neutral');
 });
 
 test('draft is excluded from the admin-moderatable statuses', function () {
