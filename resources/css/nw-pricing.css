@@ -449,7 +449,12 @@
 }
 
 .nw-comparison-category summary:hover {
-    background: color-mix(in srgb, var(--nw-forest) 3%, var(--nw-paper));
+    background: color-mix(in srgb, var(--nw-forest) 4%, var(--nw-paper));
+}
+
+.nw-comparison-category summary:focus-visible {
+    outline: 3px solid var(--nw-accent);
+    outline-offset: -3px;
 }
 
 .nw-comparison-category summary::-webkit-details-marker {
@@ -518,6 +523,59 @@
 .nw-comparison-cell--na {
     color: var(--nw-muted);
     font-style: italic;
+}
+
+/* Alternating row backgrounds */
+.nw-comparison-row:nth-child(even) {
+    background: color-mix(in srgb, var(--nw-forest) 2%, transparent);
+    margin: 0 calc(clamp(20px, 3vw, 28px) * -1);
+    padding-left: clamp(20px, 3vw, 28px);
+    padding-right: clamp(20px, 3vw, 28px);
+}
+
+/* Mobile comparison labels as styled pills */
+@media (max-width: 767px) {
+    .nw-comparison-cell:not(.nw-comparison-cell--feature) {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-top: 4px;
+    }
+
+    .nw-comparison-cell:not(.nw-comparison-cell--feature)::before {
+        content: attr(data-plan);
+        display: inline-block;
+        padding: 2px 8px;
+        margin-right: 10px;
+        font-size: 10px;
+        font-weight: 650;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        border-radius: 999px;
+        background: var(--nw-soft);
+        color: var(--nw-muted);
+    }
+
+    .nw-comparison-cell[data-plan="Free"]::before {
+        background: color-mix(in srgb, var(--nw-muted) 15%, var(--nw-paper));
+    }
+
+    .nw-comparison-cell[data-plan="Starter"]::before {
+        background: color-mix(in srgb, var(--nw-forest) 15%, var(--nw-paper));
+        color: var(--nw-forest);
+    }
+
+    .nw-comparison-cell[data-plan="Pro"]::before {
+        background: var(--nw-forest);
+        color: #fff;
+    }
+
+    /* Adjust alternating rows for mobile */
+    .nw-comparison-row:nth-child(even) {
+        background: none;
+        margin: 0;
+        padding: 12px 0;
+    }
 }
 
 /* --------------------------------------------------------------------------
