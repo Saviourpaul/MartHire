@@ -30,11 +30,12 @@ class OrganizationDemoSetupInvitation extends Notification implements ShouldBeEn
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Your MarHire organization account is approved')
-            ->greeting('Hello '.$this->contactName.',')
-            ->line('MarHire has approved the request for '.$this->companyName.'.')
-            ->line('Use the secure link below to create your organization account and start setup.')
-            ->action('Set up your MarHire account', $this->url)
-            ->line('This single-use link expires in '.$this->expiresInDays.' days. If you did not request this, you can ignore this message.');
+            ->subject('Your Marthire organization account is approved')
+            ->markdown('emails.demo-setup', [
+                'url' => $this->url,
+                'contactName' => $this->contactName,
+                'companyName' => $this->companyName,
+                'expiresInDays' => $this->expiresInDays,
+            ]);
     }
 }

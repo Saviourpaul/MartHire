@@ -7,20 +7,17 @@ class="nw-label" for="description">
         <textarea id="description" name="description" x-ref="input" class="nw-input nw-editor__fallback" rows="10"></textarea>
         <p class="nw-form-hint"><span x-text="count">0</span> / 100000 characters</p>
             </div>
-
-    <div class="nw-actions">
-            <button type="submit" name="action" value="save_draft" class="nw-button nw-button--outline">Save as draft</button>
-        <button type="submit" name="action" value="publish" class="nw-button nw-button--primary">Publish</button>
-</div>
-</form>
-    </section>
-        </main>
-    </div>
-    <section class="nw-toasts" data-position="bottom-right" data-toast-region aria-label="Notifications">
-    <ol class="nw-toasts__list" data-toast-list>
-            </ol>
-</section>
-<dialog class="nw-alert-dialog" data-alert-dialog aria-labelledby="nw-alert-title" aria-describedby="nw-alert-message">
-    <div class="nw-alert-dialog__body">
-        <button type="button" class="nw-alert-dialog__dismiss" data-alert-dismiss aria-label="Close alert"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
-    stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" fo
+    <section class="nw-form-section nw-screening-builder" aria-labelledby="screening-questions-heading">
+        <div class="nw-screening-builder__heading">
+            <div>
+                <h2 id="screening-questions-heading">Screening questions</h2>
+                <p class="nw-form-hint">Ask focused questions that help assess this role. Applicants will be required to answer every question you add.</p>
+            </div>
+            <span class="nw-screening-builder__count" x-text="`${screeningQuestions.length} / 15`"></span>
+        </div>
+        <input type="hidden" name="screening_questions_submitted" value="1">
+        <div class="nw-screening-builder__list">
+            <template x-for="(question, index) in screeningQuestions" :key="question.localKey">
+                <article class="nw-screening-question">
+                    <input type="hidden" x-bind:name="`screening_questions[${index}][id]`" x-bind:value="question.id || ''">
+                    <div class="nw

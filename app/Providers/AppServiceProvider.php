@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\View\FileViewFinder;
 use Illuminate\View\View as ViewInstance;
 
 class AppServiceProvider extends ServiceProvider
@@ -46,6 +47,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Register mail view namespace for email templates
+        $this->app->make('view')->getFinder()->addNamespace('mail', [
+            resource_path('views/vendor/mail/html'),
+            resource_path('views/vendor/mail/text'),
+            __DIR__.'/../../vendor/laravel/framework/src/Illuminate/Mail/resources/views/html',
+            __DIR__.'/../../vendor/laravel/framework/src/Illuminate/Mail/resources/views/text',
+        ]);
+
         View::composer('*', function (ViewInstance $view): void {
             $view->with('platformBrand', app(PlatformSettingsService::class)->presentation());
         });

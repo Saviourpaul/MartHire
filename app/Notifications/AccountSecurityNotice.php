@@ -32,7 +32,6 @@ class AccountSecurityNotice extends Notification implements ShouldQueue
     {
         return (new MailMessage)
             ->subject('Account security update')
-            ->line($this->message)
-            ->line('If you did not make this change, contact support immediately.');
+            ->markdown('emails.security-notice', ['message' => $this->message]);
     }
 }

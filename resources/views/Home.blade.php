@@ -18,7 +18,7 @@
         <section class="nw-hero" aria-labelledby="home-heading">
             <div class="nw-container nw-hero__grid">
                 <div class="nw-hero__copy">
-                    <h1 id="home-heading">One platform to manage<br><em>Recruitment across African
+                    <h1 id="home-heading">One platform to manage<br><em><span class="nw-hero__recruitment">Recruitment</span> across African
                             businesses,</em><br>and international organizations.</h1>
                     <p class="nw-copy">MartHire helps organizations keep job vacancies, applications, applicant records,
                         and candidate progression in one structured recruitment workspace.</p>
@@ -325,8 +325,8 @@
 
     <section class="nw-section" aria-labelledby="people-heading">
         <div class="nw-container nw-editorial">
-            <img class="nw-editorial__image" src="{{ asset('asset/MartHire/conversation.png') }}" width="585"
-                height="444" loading="lazy" alt="A professional smiling during a video conversation">
+            <img class="nw-editorial__image" src="{{ asset('asset/marthire/public/recruitment-team.jpeg') }}" width="1800"
+                height="1200" loading="lazy" decoding="async" alt="Two professionals reviewing work together in a Lagos office">
             <div>
                 <h2 id="people-heading" class="nw-heading">Recruitment management<br><em>made for organizations</em></h2>
                 <p class="nw-copy">MartHire supports structured recruitment for organizations that need clear applicant
@@ -345,14 +345,14 @@
             </div>
             <div class="nw-resource-grid">
                 <a class="nw-resource" href="https://www.linkedin.com/learning/" rel="external"><img
-                        src="{{ asset('asset/MartHire/linkedin.svg') }}" width="27" height="27"
+                        src="{{ asset('asset/marthire/linkedin.svg') }}" width="27" height="27"
                         loading="lazy" alt=""><strong>LinkedIn Learning</strong><x-icon
                         name="arrow-up-right" /></a>
                 <a class="nw-resource" href="https://www.indeed.com/career-advice" rel="external"><img
-                        src="{{ asset('asset/MartHire/indeed.svg') }}" width="27" height="27" loading="lazy"
+                        src="{{ asset('asset/marthire/indeed.svg') }}" width="27" height="27" loading="lazy"
                         alt=""><strong>Indeed Career Guide</strong><x-icon name="arrow-up-right" /></a>
                 <a class="nw-resource" href="https://www.glassdoor.com/blog/" rel="external"><img
-                        src="{{ asset('asset/MartHire/glassdoor.svg') }}" width="27" height="27"
+                        src="{{ asset('asset/marthire/glassdoor.svg') }}" width="27" height="27"
                         loading="lazy" alt=""><strong>Glassdoor career insights</strong><x-icon
                         name="arrow-up-right" /></a>
             </div>

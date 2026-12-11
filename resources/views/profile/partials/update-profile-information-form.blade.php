@@ -146,11 +146,11 @@
             </div>
         @endif
 
-        <div class="nw-form-row nw-form-row--fields">
+        <div class="nw-form-grid nw-form-grid--location">
             <div>
                 <x-input-label for="country_code" :value="__('Country')" />
                 <select id="country_code" class="nw-select" name="country_code" x-model="countryCode"
-                    x-on:change="loadStates()">
+                    x-on:change="loadStates()" required>
                     <option value="">{{ __('Select a country') }}</option>
                     @foreach ($countries as $country)
                         <option value="{{ $country['value'] }}" @selected($profileCountryCode === $country['value'])>{{ $country['label'] }}
@@ -163,7 +163,7 @@
             <div>
                 <x-input-label for="state" x-bind:for="stateManual ? 'state-manual' : 'state'" :value="__('State')" />
                 <select id="state" class="nw-select" name="state" x-model="state" x-on:change="loadCities()"
-                    x-show="!stateManual" x-bind:disabled="stateManual || !countryCode || loadingStates">
+                    x-show="!stateManual" x-bind:disabled="stateManual || !countryCode || loadingStates" :required="!!countryCode">
                     <option value=""
                         x-text="loadingStates ? @js(__('Loading…')) : @js(__('Select a state'))">
                     </option>
@@ -177,22 +177,21 @@
                     x-show="stateManual" x-bind:disabled="!stateManual || !countryCode || loadingStates" x-cloak>
                 <x-input-error id="state-error" :messages="$errors->get('state')" />
             </div>
-        </div>
-
-        <div>
-            <x-input-label for="city" x-bind:for="cityManual ? 'city-manual' : 'city'" :value="__('City or Town')" />
-            <select id="city" class="nw-select" name="city" x-model="city" x-show="!cityManual"
-                x-bind:disabled="cityManual || !state || loadingCities">
-                <option value="">{{ __('Select a city') }}</option>
-                <template x-for="option in cities" :key="option.value">
-                    <option :value="option.value" x-text="option.label" x-bind:selected="option.value === city">
-                    </option>
-                </template>
-            </select>
-            <input id="city-manual" name="city" type="text" class="nw-input" maxlength="255"
-                autocomplete="address-level2" disabled x-model="city" x-show="cityManual"
-                x-bind:disabled="!cityManual || !state || loadingCities" x-cloak>
-            <x-input-error id="city-error" :messages="$errors->get('city')" />
+            <div>
+                <x-input-label for="city" x-bind:for="cityManual ? 'city-manual' : 'city'" :value="__('City or Town')" />
+                <select id="city" class="nw-select" name="city" x-model="city" x-show="!cityManual"
+                    x-bind:disabled="cityManual || !state || loadingCities" :required="!!state">
+                    <option value="">{{ __('Select a city') }}</option>
+                    <template x-for="option in cities" :key="option.value">
+                        <option :value="option.value" x-text="option.label" x-bind:selected="option.value === city">
+                        </option>
+                    </template>
+                </select>
+                <input id="city-manual" name="city" type="text" class="nw-input" maxlength="255"
+                    autocomplete="address-level2" disabled x-model="city" x-show="cityManual"
+                    x-bind:disabled="!cityManual || !state || loadingCities" x-cloak>
+                <x-input-error id="city-error" :messages="$errors->get('city')" />
+            </div>
         </div>
 
         <div class="nw-notice nw-notice--error" role="alert" x-show="locationError" x-cloak>

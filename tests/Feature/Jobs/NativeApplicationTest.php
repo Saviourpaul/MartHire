@@ -440,7 +440,7 @@ test('native application requires every displayed field except middle name', fun
     expect(ApplicationForm::withoutGlobalScopes()->count())->toBe(0);
 });
 
-test('required role-specific identity is explained and validated with its international issuer country', function () {
+test('government identification remains required without showing optional role-specific explanations', function () {
     [$job] = nativeApplicationJob([
         'requires_identity_document' => true,
         'identity_requirement_reason' => 'This regulated role requires identity verification.',
@@ -449,7 +449,8 @@ test('required role-specific identity is explained and validated with its intern
 
     $this->actingAs($applicant)->get(route('applications.create', $job))
         ->assertOk()
-        ->assertSee('This regulated role requires identity verification.')
+        ->assertSee('Government identification document')
+        ->assertDontSee('This regulated role requires identity verification.')
         ->assertSee('identity_issuing_country_code', false);
 
     $this->actingAs($applicant)->withHeaders(['Accept' => 'application/json'])

@@ -1,0 +1,277 @@
+.nw-organization-setup-photo {
+    width: 100%;
+    margin: 0 0 28px;
+    overflow: hidden;
+    border-radius: 14px;
+}
+
+.nw-organization-setup-photo img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    object-position: center 44%;
+}
+
+.nw-services-page {
+    padding-bottom: 0;
+}
+
+.nw-services-hero {
+    padding-block: 72px 82px;
+}
+
+.nw-services-hero__grid,
+.nw-services-overview__grid,
+.nw-services-candidates {
+    display: grid;
+    align-items: center;
+    gap: clamp(36px, 6vw, 84px);
+}
+
+.nw-services-hero__grid {
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+}
+
+.nw-services-hero h1,
+.nw-contact-hero h1 {
+    max-width: 700px;
+    font-family: var(--nw-display);
+    font-size: clamp(38px, 5.2vw, 68px);
+    font-weight: 550;
+    line-height: 1.04;
+    letter-spacing: -.045em;
+}
+
+.nw-services-hero__copy > p {
+    max-width: 570px;
+    margin-top: 24px;
+}
+
+.nw-services-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 26px;
+    margin-top: 30px;
+}
+
+.nw-services-hero__visual,
+.nw-contact-hero__visual,
+.nw-services-candidates__visual {
+    min-width: 0;
+    margin: 0;
+}
+
+.nw-services-hero__visual img,
+.nw-contact-hero__visual img,
+.nw-services-candidates__visual img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.45;
+    object-fit: cover;
+    border: 1px solid var(--nw-line);
+    border-radius: 16px;
+    background: var(--nw-soft);
+    box-shadow: 0 24px 55px rgb(23 37 75 / 10%);
+}
+
+.nw-services-hero__visual img {
+    object-position: center 44%;
+}
+
+.nw-services-hero__visual figcaption,
+.nw-contact-hero__visual figcaption,
+.nw-services-candidates__visual figcaption {
+    margin-top: 11px;
+    color: var(--nw-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.nw-services-overview {
+    padding-block: 90px;
+    background: var(--nw-soft);
+}
+
+.nw-services-overview__grid {
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+    align-items: start;
+}
+
+.nw-services-overview__intro {
+    position: sticky;
+    top: 36px;
+}
+
+.nw-services-overview__intro h2,
+.nw-services-candidates h2 {
+    max-width: 590px;
+    font-family: var(--nw-display);
+    font-size: clamp(34px, 4.1vw, 52px);
+    font-weight: 550;
+    line-height: 1.08;
+    letter-spacing: -.04em;
+}
+
+.nw-services-overview__intro .nw-copy,
+.nw-services-candidates__copy .nw-copy {
+    margin-top: 22px;
+}
+
+.nw-services-overview__intro .nw-link {
+    margin-top: 26px;
+}
+
+.nw-services-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--nw-line);
+}
+
+.nw-services-list li {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 18px;
+    padding: 25px 0 28px;
+    border-bottom: 1px solid var(--nw-line);
+}
+
+.nw-services-list__number {
+    padding-top: 3px;
+    color: var(--nw-ink);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+}
+
+.nw-services-list h3 {
+    font-family: var(--nw-body);
+    font-size: 19px;
+    font-weight: 650;
+    letter-spacing: -.02em;
+}
+
+.nw-services-list p {
+    max-width: 650px;
+    margin-top: 8px;
+    color: var(--nw-muted);
+    font-size: 14px;
+    line-height: 1.75;
+}
+
+.nw-services-candidates {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+    padding-block: 88px;
+}
+
+.nw-services-candidates__visual img {
+    aspect-ratio: 1.35;
+    object-position: center 42%;
+}
+
+.nw-services-candidates__copy .nw-button {
+    margin-top: 25px;
+}
+
+.nw-contact-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, .9fr);
+    align-items: center;
+    gap: clamp(36px, 6vw, 80px);
+    padding-block: 72px 62px;
+}
+
+.nw-contact-hero__copy .nw-eyebrow {
+    margin-bottom: 20px;
+}
+
+.nw-contact-hero__copy > p:last-child {
+    max-width: 590px;
+    margin-top: 24px;
+}
+
+.nw-contact-hero__visual img {
+    aspect-ratio: 1.4;
+    object-position: center 44%;
+}
+
+@media (max-width: 991px) {
+    .nw-services-hero__grid,
+    .nw-services-overview__grid,
+    .nw-services-candidates,
+    .nw-contact-hero {
+        gap: 42px;
+    }
+
+    .nw-services-overview__intro {
+        position: static;
+    }
+}
+
+@media (max-width: 767px) {
+    .nw-services-hero {
+        padding-block: 48px 58px;
+    }
+
+    .nw-services-hero__grid,
+    .nw-services-overview__grid,
+    .nw-services-candidates,
+    .nw-contact-hero {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .nw-services-hero__copy {
+        order: 0;
+    }
+
+    .nw-services-hero__visual {
+        order: 1;
+    }
+
+    .nw-services-hero h1,
+    .nw-contact-hero h1 {
+        font-size: clamp(38px, 9vw, 58px);
+    }
+
+    .nw-services-hero__visual img,
+    .nw-contact-hero__visual img,
+    .nw-services-candidates__visual img {
+        aspect-ratio: 1.25;
+    }
+
+    .nw-services-overview {
+        padding-block: 60px;
+    }
+
+    .nw-services-list li {
+        grid-template-columns: 34px minmax(0, 1fr);
+        gap: 13px;
+        padding-block: 22px;
+    }
+
+    .nw-services-list h3 {
+        font-size: 18px;
+    }
+
+    .nw-services-candidates {
+        padding-block: 60px;
+    }
+
+    .nw-contact-hero {
+        padding-block: 50px 44px;
+    }
+
+    .nw-contact-hero__copy .nw-eyebrow {
+        margin-bottom: 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nw-services-overview__intro {
+        position: static;
+    }
+}

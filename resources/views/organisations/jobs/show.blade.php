@@ -4,42 +4,122 @@
 <x-app-layout>
     <x-slot name="title">{{ $job->title }}</x-slot>
     <x-slot name="header">
-        <h1 class="nw-heading">{{ $job->title }}</h1>
-        <p>{{ $job->company }}</p>
+        <h1 class="nw-heading">Job Details</h1>
     </x-slot>
 
     @if ($errors->any())
         <div class="nw-notice nw-notice--error" role="alert">{{ $errors->first() }}</div>
     @endif
 
-    <div class="nw-form-bar" style="margin-bottom:20px">
-        <div class="nw-form-bar__grow">
-            <x-status-badge :status="$job->status" />
-        </div>
-     
-    </div>
-
-    <section class="nw-panel">
-        <dl class="nw-detail-list">
-            <div><dt>{{ __('Country') }}</dt><dd>
-                @if ($country)
-                    <x-job-country :job="['country' => $country['name'], 'flag_url' => $country['flag_url'], 'flag_emoji' => $country['flag_emoji']]" />
+    {{-- Main Job Card --}}
+    <article class="nw-job-card nw-job-card--detail">
+        {{-- Header with logo, title, company, status --}}
+        <header class="nw-job-card__header">
+            <div class="nw-job-card__logo">
+                @if ($job->logoUrl())
+                    <img src="{{ $job->logoUrl() }}" alt="" width="76" height="76" class="nw-job-card__logo-image" loading="lazy">
                 @else
-                    {{ $job->country_code ?: '—' }}
+                    <x-company-mark :company="$job->company" size="lg" />
                 @endif
-            </dd></div>
-            <div><dt>{{ __('Employment type') }}</dt><dd>{{ Job::employmentTypeOptions()[$job->employment_type] ?? $job->employment_type }}</dd></div>
-            <div><dt>{{ __('Category') }}</dt><dd>{{ $job->category ?: '—' }}</dd></div>
-            <div><dt>{{ __('Start date') }}</dt><dd>{{ $job->start_date?->format('j M Y') }}</dd></div>
-            <div><dt>{{ __('Deadline') }}</dt><dd>{{ $job->due_date?->format('j M Y') }}</dd></div>
-            <div><dt>{{ __('Applications') }}</dt><dd>{{ $job->applications_count ?? $job->applications()->count() }}</dd></div>
-        </dl>
+            </div>
+            <div class="nw-job-card__identity">
+                <p class="nw-job-card__company">{{ $job->company }}</p>
+                <h2 class="nw-job-card__title">{{ $job->title }}</h2>
+                <div class="nw-job-card__badges">
+                    <x-status-badge :status="$job->status" class="nw-job-card__status" />
+                    @if ($job->workplace_type)
+                        <span class="nw-badge nw-badge--workplace">{{ $job->workplaceTypeLabel() }}</span>
+                    @endif
+                </div>
+            </div>
+            
+        </header>
 
-        <div class="nw-rich-content">
+        {{-- Meta Grid --}}
+        <div class="nw-job-card__meta-grid">
+            @php
+                $metaItems = [
+                    ['icon' => 'map-pin', 'label' => __('Country'), 'value' => $country['name'] ?? $job->country_code, 'flag' => $country],
+                    ['icon' => 'briefcase', 'label' => __('Employment type'), 'value' => Job::employmentTypeOptions()[$job->employment_type] ?? $job->employment_type],
+                    ['icon' => 'folder', 'label' => __('Category'), 'value' => $job->category ?: '—'],
+                    ['icon' => 'calendar', 'label' => __('Start date'), 'value' => $job->start_date?->format('j M Y')],
+                    ['icon' => 'calendar-x', 'label' => __('Deadline'), 'value' => $job->due_date?->format('j M Y')],
+                    ['icon' => 'users', 'label' => __('Applications'), 'value' => $job->applications_count ?? $job->applications()->count(), 'link' => route('organisations.candidates.index', ['job' => $job->slug])],
+                    ['icon' => 'clock', 'label' => __('Posted'), 'value' => $job->created_at?->diffForHumans()],
+                ];
+            @endphp
+            @foreach ($metaItems as $item)
+                <div class="nw-job-card__meta-item">
+                    <div class="nw-job-card__meta-icon">
+                        <x-icon name="{{ $item['icon'] }}" />
+                    </div>
+                    <div class="nw-job-card__meta-content">
+                        <dt class="nw-job-card__meta-label">{{ $item['label'] }}</dt>
+                        <dd class="nw-job-card__meta-value">
+                            @if ($item['icon'] === 'map-pin' && !empty($item['flag']))
+                                <x-job-country :job="['country' => $item['value'], 'flag_url' => $item['flag']['flag_url'] ?? null, 'flag_emoji' => $item['flag']['flag_emoji'] ?? null]" />
+                            @elseif (!empty($item['link']))
+                                <a href="{{ $item['link'] }}" class="nw-link">{{ $item['value'] }}</a>
+                            @else
+                                {{ $item['value'] }}
+                            @endif
+                        </dd>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+
+        {{-- Identity verification reason (if applicable) --}}
+        @if ($job->requires_identity_document && $job->identity_requirement_reason)
+            <div class="nw-job-card__identity-reason">
+                <x-icon name="shield" class="nw-job-card__identity-icon" />
+                <div>
+                    <strong>{{ __('Additional identity verification required') }}</strong>
+                    <p>{{ $job->identity_requirement_reason }}</p>
+                </div>
+            </div>
+        @endif
+
+        {{-- Screening Questions Preview --}}
+        @if ($job->screeningQuestions()->exists())
+            <div class="nw-job-card__screening">
+                <h3 class="nw-job-card__section-title">
+                    <x-icon name="help-circle" /> {{ __('Screening questions') }}
+                    <span class="nw-badge nw-badge--count">{{ $job->screeningQuestions()->count() }}</span>
+                </h3>
+                <ol class="nw-job-card__questions">
+                    @foreach ($job->screeningQuestions as $question)
+                        <li class="nw-job-card__question">
+                            <span class="nw-job-card__question-number">{{ $loop->iteration }}.</span>
+                            <div class="nw-job-card__question-content">
+                                <strong>{{ $question->prompt }}</strong>
+                                <span class="nw-badge nw-badge--type">{{ $question->type->label() }}</span>
+                                @if (in_array($question->type->value, ['single_select', 'multi_select']) && $question->options)
+                                    <ul class="nw-job-card__options">
+                                        @foreach ($question->options as $option)
+                                            <li>{{ $option }}</li>
+                                        @endforeach
+                                    </ul>
+                                @endif
+                            </div>
+                        </li>
+                    @endforeach
+                </ol>
+            </div>
+        @endif
+    </article>
+
+    {{-- Description Panel --}}
+    <section class="nw-panel nw-job-card__description">
+        <header class="nw-panel__head">
+            <h2>{{ __('Job description') }}</h2>
+        </header>
+        <div class="nw-rich-content nw-job-card__content">
             {!! app(JobDescription::class)->toHtml($job->description) !!}
         </div>
     </section>
 
+    {{-- Hiring Team Section --}}
     @can('manageTeam', $job)
         <section class="nw-panel nw-job-team" aria-labelledby="job-team-heading">
             <header class="nw-panel__head">
@@ -52,6 +132,7 @@
 
             @if ($availableTeamMembers->isEmpty())
                 <div class="nw-empty nw-job-team__empty">
+                    <x-icon name="users" class="nw-empty__icon" />
                     <p>{{ __('There are no active teammates to assign yet.') }}</p>
                     <a class="nw-button nw-button--outline nw-button--small" href="{{ route('organisations.team.index') }}">{{ __('Invite a teammate') }}</a>
                 </div>

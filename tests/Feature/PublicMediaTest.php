@@ -9,8 +9,11 @@ test('an allow-listed public image can be served without a storage symlink', fun
     $this->get(route('public-media.show', ['path' => 'profile-images/avatar.jpg']))
         ->assertOk()
         ->assertHeader('Content-Type', 'image/png')
-        ->assertHeader('X-Content-Type-Options', 'nosniff')
-        ->assertHeader('Cache-Control', config('public-media.cache_control'));
+        ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+    $cacheControl = $this->get(route('public-media.show', ['path' => 'profile-images/avatar.jpg']))
+        ->headers->get('Cache-Control');
+    expect($cacheControl)->toContain('public', 'max-age=86400', 'stale-while-revalidate=604800');
 });
 
 test('the media endpoint does not expose paths outside its public image allow-list', function () {

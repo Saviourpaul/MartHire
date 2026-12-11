@@ -3,10 +3,16 @@
 @endphp
 
 <x-layout title="Contact and support" description="Find your next step with Marthire, whether you are hiring, exploring opportunities, or looking for help with your account.">
-    <section class="nw-interior-hero nw-container">
-        <p class="nw-eyebrow">We're here to help</p>
-        <h1>A little help.<br> A better connection.</h1>
-        <p class="nw-copy">Whether you are building a team or thinking about your next role, we're happy to hear from you. @if ($supportEmail) Email <a href="mailto:{{ $supportEmail }}">{{ $supportEmail }}</a> or find your next step below. @else Find your next step below. @endif</p>
+    <section class="nw-contact-hero nw-container" aria-labelledby="contact-title">
+        <div class="nw-contact-hero__copy">
+            <p class="nw-eyebrow">We're here to help</p>
+            <h1 id="contact-title">A little help.<br> A better connection.</h1>
+            <p class="nw-copy">Whether you are building a team or thinking about your next role, we're happy to hear from you. @if ($supportEmail) Email <a href="mailto:{{ $supportEmail }}">{{ $supportEmail }}</a> or find your next step below. @else Find your next step below. @endif</p>
+        </div>
+        <figure class="nw-contact-hero__visual">
+            <img src="{{ asset('asset/marthire/public/candidate-interview.jpeg') }}" width="1600" height="1067" fetchpriority="high" alt="A candidate and interviewer speaking across a table in a bright office">
+            <figcaption>Every good hire starts with a conversation.</figcaption>
+        </figure>
     </section>
 
     <section class="nw-container nw-contact-grid" aria-label="Find your next step">

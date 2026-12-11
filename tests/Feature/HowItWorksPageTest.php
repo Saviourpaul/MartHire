@@ -14,7 +14,7 @@ test('how it works is public and links the real recruitment journey to working d
         expect($html)->toContain('id="'.$id.'"');
     }
     expect(substr_count($html, 'class="nw-how-feature__visual"'))->toBe(3)
-        ->and(substr_count($html, 'class="nw-how-step__image"'))->toBe(4);
+        ->and(substr_count($html, 'class="nw-how-step__image"'))->toBe(3);
 });
 
 test('public navigation and metadata use Marthire and expose how it works', function () {
@@ -28,7 +28,7 @@ test('public navigation and metadata use Marthire and expose how it works', func
 test('every how it works illustration is served from the local Marthire assets', function () {
     $html = $this->get(route('how-it-works'))->assertOk()->getContent();
     preg_match_all('/<img[^>]+src="([^"]*\/asset\/marthire\/how-it-works\/([^"]+))"/', $html, $images);
-    expect($images[2])->toHaveCount(7);
+    expect($images[2])->toHaveCount(6);
     foreach ($images[2] as $filename) {
         $path = public_path('asset/marthire/how-it-works/'.$filename);
         expect(is_file($path))->toBeTrue();

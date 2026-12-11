@@ -28,10 +28,10 @@ class SecurityChallengeCode extends Notification
     {
         return (new MailMessage)
             ->subject('Confirm your account security action')
-            ->greeting('Hello '.$notifiable->first_name.',')
-            ->line('Use this code to '.$this->purpose->label().':')
-            ->line($this->code)
-            ->line('This code expires in 15 minutes and works only for this action on your current device.')
-            ->line('If you did not request this action, do not share the code.');
+            ->markdown('emails.security-challenge', [
+                'greeting' => 'Hello '.$notifiable->first_name.',',
+                'code' => $this->code,
+                'purposeLabel' => $this->purpose->label(),
+            ]);
     }
 }

@@ -1,0 +1,213 @@
+.nw-legal {
+    padding: clamp(36px, 6vw, 76px) 0 clamp(64px, 9vw, 112px);
+}
+
+.nw-legal__header {
+    max-width: 74ch;
+    padding-bottom: clamp(28px, 4vw, 46px);
+    border-bottom: 1px solid var(--nw-line);
+}
+
+.nw-legal__home {
+    display: inline-flex;
+    align-items: center;
+    margin-bottom: 24px;
+    color: var(--nw-forest);
+    font-size: 14px;
+    font-weight: 600;
+    text-underline-offset: 3px;
+}
+
+.nw-legal__home:focus-visible,
+.nw-legal a:focus-visible {
+    outline: 3px solid var(--nw-forest);
+    outline-offset: 3px;
+    border-radius: 3px;
+}
+
+.nw-legal__header h1 {
+    max-width: 16ch;
+    margin: 0;
+    font-family: var(--nw-display);
+    font-size: clamp(40px, 6vw, 64px);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+    color: var(--nw-ink);
+}
+
+.nw-legal__intro {
+    max-width: 66ch;
+    margin: 20px 0 0;
+    color: var(--nw-ink);
+    font-size: clamp(17px, 2vw, 20px);
+    line-height: 1.65;
+}
+
+.nw-legal__updated {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 18px 0 0;
+    color: var(--nw-muted);
+    font-size: 14px;
+}
+
+.nw-legal__updated time {
+    color: var(--nw-ink);
+    font-weight: 600;
+}
+
+.nw-legal__layout {
+    display: grid;
+    grid-template-columns: minmax(190px, 240px) minmax(0, 72ch);
+    align-items: start;
+    justify-content: start;
+    gap: clamp(32px, 6vw, 88px);
+    padding-top: clamp(30px, 5vw, 54px);
+}
+
+.nw-legal__aside {
+    position: sticky;
+    top: 28px;
+}
+
+.nw-legal__aside nav {
+    padding: 20px;
+    border: 1px solid var(--nw-line);
+    border-radius: 14px;
+    background: var(--nw-paper);
+}
+
+.nw-legal__aside h2 {
+    margin: 0 0 14px;
+    color: var(--nw-ink);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.nw-legal__aside ol {
+    display: grid;
+    gap: 5px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.nw-legal__aside a {
+    display: block;
+    padding: 5px 0;
+    color: var(--nw-ink);
+    font-size: 13px;
+    line-height: 1.45;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+
+.nw-legal__aside a:hover,
+.nw-legal__content a:hover,
+.nw-footer__legal a:hover {
+    color: var(--nw-forest);
+}
+
+.nw-legal__content {
+    min-width: 0;
+    max-width: 72ch;
+}
+
+.nw-legal__content section {
+    scroll-margin-top: 32px;
+}
+
+.nw-legal__content section + section {
+    margin-top: clamp(34px, 5vw, 52px);
+    padding-top: clamp(24px, 3.5vw, 36px);
+    border-top: 1px solid var(--nw-line);
+}
+
+.nw-legal__content h2 {
+    margin: 0 0 14px;
+    color: var(--nw-ink);
+    font-family: var(--nw-display);
+    font-size: clamp(24px, 3vw, 30px);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+}
+
+.nw-legal__content p,
+.nw-legal__content li {
+    color: var(--nw-ink);
+    font-size: 15px;
+    line-height: 1.75;
+}
+
+.nw-legal__content p {
+    margin: 0 0 16px;
+}
+
+.nw-legal__content ul {
+    display: grid;
+    gap: 10px;
+    margin: 16px 0 20px;
+    padding-left: 22px;
+}
+
+.nw-legal__content li::marker {
+    color: var(--nw-forest);
+}
+
+.nw-legal__content a {
+    color: var(--nw-forest);
+    font-weight: 600;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+
+.nw-footer__legal {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 18px;
+}
+
+.nw-footer__legal a {
+    color: var(--nw-muted);
+    font-size: 13px;
+    text-underline-offset: 3px;
+}
+
+@media (max-width: 840px) {
+    .nw-legal__layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 28px;
+    }
+
+    .nw-legal__aside {
+        position: static;
+    }
+
+    .nw-legal__aside nav {
+        max-width: 72ch;
+    }
+}
+
+@media (max-width: 640px) {
+    .nw-legal {
+        padding-top: 28px;
+    }
+
+    .nw-legal__header h1 {
+        font-size: clamp(38px, 12vw, 52px);
+    }
+
+    .nw-legal__content p,
+    .nw-legal__content li {
+        font-size: 14px;
+    }
+
+    .nw-footer__legal {
+        width: 100%;
+        order: 4;
+    }
+}
