@@ -164,12 +164,11 @@
     align-items: stretch;
 }
 
-/* Pricing Card */
+/* Pricing Card - Subgrid for equal heights */
 .nw-pricing-card {
     position: relative;
     display: grid;
     grid-template-rows: auto auto 1fr auto;
-    gap: 20px;
     padding: clamp(24px, 3vw, 32px);
     background: var(--nw-paper);
     border: 1px solid var(--nw-line);
@@ -177,6 +176,38 @@
     box-shadow: var(--nw-shadow);
     transition: box-shadow .2s ease, border-color .2s ease, transform .2s ease;
     animation: nw-fade-in .4s ease-out both;
+}
+
+@supports (grid-template-rows: subgrid) {
+    .nw-pricing-card {
+        grid-template-rows: subgrid;
+    }
+}
+
+/* Fallback for browsers without subgrid support */
+@supports not (grid-template-rows: subgrid) {
+    .nw-pricing-card {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .nw-pricing-card__header {
+        flex: 0 0 auto;
+    }
+
+    .nw-pricing-card__price-block {
+        flex: 0 0 auto;
+    }
+
+    .nw-pricing-card__features {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .nw-pricing-card__footer {
+        flex: 0 0 auto;
+    }
 }
 
 .nw-pricing-card:nth-child(1) { animation-delay: 0ms; }
@@ -190,19 +221,20 @@
 }
 
 .nw-pricing-card--popular {
-    border-color: var(--nw-forest);
-    box-shadow: 0 20px 50px rgb(23 37 75 / 14%), 0 0 0 1px var(--nw-forest);
+    border: 2px solid var(--nw-forest);
+    box-shadow: 0 24px 60px rgb(23 37 75 / 16%);
 }
 
 .nw-pricing-card--popular:hover {
-    box-shadow: 0 28px 64px rgb(23 37 75 / 18%), 0 0 0 1px var(--nw-forest);
+    box-shadow: 0 32px 72px rgb(23 37 75 / 20%);
+}
+
+/* Badge integrated into header top edge */
+.nw-pricing-card--popular .nw-pricing-card__header {
+    position: relative;
 }
 
 .nw-pricing-card__badge {
-    position: absolute;
-    top: -12px;
-    left: 50%;
-    transform: translateX(-50%);
     display: inline-flex;
     align-items: center;
     padding: 4px 14px;
@@ -212,12 +244,16 @@
     font-weight: 700;
     letter-spacing: .02em;
     border-radius: 999px;
+    margin-bottom: 12px;
     box-shadow: 0 4px 16px rgb(23 37 75 / 25%);
     white-space: nowrap;
 }
 
+/* Card Header */
 .nw-pricing-card__header {
     text-align: center;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--nw-line);
 }
 
 .nw-pricing-card__name {
@@ -234,6 +270,15 @@
     color: var(--nw-muted);
     font-size: 14px;
     line-height: 1.5;
+}
+
+/* Price Block */
+.nw-pricing-card__price-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-block: 24px;
+    text-align: center;
 }
 
 .nw-pricing-card__price {
@@ -276,15 +321,16 @@
 }
 
 /* Features List */
-.nw-pricing-features {
-    display: grid;
-    gap: 12px;
+.nw-pricing-card__features {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-.nw-pricing-features li {
+.nw-pricing-card__features li {
     display: flex;
     align-items: flex-start;
     gap: 10px;
@@ -294,12 +340,23 @@
     line-height: 1.55;
 }
 
-.nw-pricing-features li .nw-icon {
+.nw-pricing-card__features li .nw-icon {
     flex: 0 0 20px;
     width: 20px;
     height: 20px;
     margin-top: 2px;
     color: var(--nw-forest);
+}
+
+.nw-pricing-card__features li strong {
+    font-weight: 550;
+    color: var(--nw-ink);
+}
+
+/* Feature value styling */
+.nw-pricing-card__features li > strong + * {
+    color: var(--nw-muted);
+    font-weight: 400;
 }
 
 .nw-pricing-features__unavailable {
@@ -312,6 +369,12 @@
 
 .nw-pricing-features__unavailable strong {
     color: var(--nw-muted);
+}
+
+/* Card Footer */
+.nw-pricing-card__footer {
+    padding-top: 16px;
+    border-top: 1px solid var(--nw-line);
 }
 
 /* CTA Button */
@@ -606,6 +669,7 @@
 /* --------------------------------------------------------------------------
    Responsive Breakpoints
    -------------------------------------------------------------------------- */
+/* Tablet: 2 columns, Pro spans full width centered */
 @media (max-width: 1023px) {
     .nw-pricing-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -622,6 +686,7 @@
     }
 }
 
+/* Mobile: single column, centered */
 @media (max-width: 767px) {
     .nw-pricing-hero {
         padding-block: clamp(40px, 8vw, 64px) clamp(24px, 5vw, 40px);
@@ -667,20 +732,38 @@
     }
 
     .nw-comparison-cell:not(.nw-comparison-cell--feature) {
-        padding-left: 24px;
-        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-top: 4px;
     }
 
     .nw-comparison-cell:not(.nw-comparison-cell--feature)::before {
         content: attr(data-plan);
-        position: absolute;
-        left: 0;
-        top: 0;
-        font-size: 11px;
+        display: inline-block;
+        padding: 2px 8px;
+        margin-right: 10px;
+        font-size: 10px;
         font-weight: 650;
-        color: var(--nw-muted);
+        letter-spacing: .04em;
         text-transform: uppercase;
-        letter-spacing: .05em;
+        border-radius: 999px;
+        background: var(--nw-soft);
+        color: var(--nw-muted);
+    }
+
+    .nw-comparison-cell[data-plan="Free"]::before {
+        background: color-mix(in srgb, var(--nw-muted) 15%, var(--nw-paper));
+    }
+
+    .nw-comparison-cell[data-plan="Starter"]::before {
+        background: color-mix(in srgb, var(--nw-forest) 15%, var(--nw-paper));
+        color: var(--nw-forest);
+    }
+
+    .nw-comparison-cell[data-plan="Pro"]::before {
+        background: var(--nw-forest);
+        color: #fff;
     }
 
     .nw-faq-grid {
