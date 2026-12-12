@@ -104,6 +104,8 @@ Route::get('ContactUs', function () {
     return view('ContactUs');
 })->name('contact');
 
+Route::view('pricing', 'Pricing')->name('pricing');
+
 Route::view('how-it-works', 'HowItWorks')->name('how-it-works');
 Route::view('terms-of-service', 'legal.terms-of-service')->name('terms-of-service');
 Route::view('privacy-policy', 'legal.privacy-policy')->name('privacy-policy');

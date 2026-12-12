@@ -44,18 +44,21 @@
 
 /* Monthly/Yearly Toggle Wrapper */
 .nw-pricing-toggle-wrapper {
-    display: flex;
-    justify-content: center;
+    width: 100%;
     margin-bottom: clamp(24px, 4vw, 40px);
+    text-align: center;
 }
 
 /* Animated Segmented Control */
 .nw-pricing-toggle {
-    display: inline-flex;
+    display: flex;
     position: relative;
     background: var(--nw-line);
     border-radius: 12px;
     padding: 4px;
+    width: 100%;
+    max-width: 320px;
+    margin: 0 auto;
 }
 
 .nw-pricing-toggle::before {
@@ -81,10 +84,12 @@
     z-index: 1;
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
-    min-width: 110px;
+    flex: 1;
+    min-width: 0;
     min-height: 44px;
-    padding: 0 20px;
+    padding: 0 16px;
     color: var(--nw-muted);
     font-size: 15px;
     font-weight: 600;
@@ -92,6 +97,9 @@
     border-radius: 8px;
     transition: color .15s ease;
     background: transparent;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .nw-pricing-toggle__label:hover {
@@ -118,6 +126,7 @@
     text-transform: uppercase;
     letter-spacing: .03em;
     white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .nw-pricing-toggle__label.is-active .nw-pricing-toggle__save {
@@ -125,11 +134,25 @@
     background: color-mix(in srgb, var(--nw-accent) 18%, transparent);
 }
 
-/* Mobile: compact labels, Save 21% as badge on Yearly label */
-@media (max-width: 767px) {
+/* Tablet: full-width toggle with centered labels */
+@media (max-width: 1023px) {
+    .nw-pricing-toggle {
+        max-width: 100%;
+    }
+
     .nw-pricing-toggle__label {
-        min-width: 80px;
-        padding: 0 14px;
+        padding: 0 24px;
+    }
+}
+
+/* Mobile: full-width toggle, Save 21% as badge on Yearly label */
+@media (max-width: 767px) {
+    .nw-pricing-toggle {
+        max-width: 100%;
+    }
+
+    .nw-pricing-toggle__label {
+        padding: 0 12px;
         font-size: 14px;
     }
 
@@ -144,8 +167,7 @@
 
 @media (max-width: 440px) {
     .nw-pricing-toggle__label {
-        min-width: 70px;
-        padding: 0 10px;
+        padding: 0 8px;
         font-size: 13px;
     }
 }
@@ -164,11 +186,11 @@
     align-items: stretch;
 }
 
-/* Pricing Card - Subgrid for equal heights */
+/* Pricing Card - Flex layout for equal heights */
 .nw-pricing-card {
     position: relative;
-    display: grid;
-    grid-template-rows: auto auto 1fr auto;
+    display: flex;
+    flex-direction: column;
     padding: clamp(24px, 3vw, 32px);
     background: var(--nw-paper);
     border: 1px solid var(--nw-line);
@@ -178,36 +200,22 @@
     animation: nw-fade-in .4s ease-out both;
 }
 
-@supports (grid-template-rows: subgrid) {
-    .nw-pricing-card {
-        grid-template-rows: subgrid;
-    }
+.nw-pricing-card__header {
+    flex: 0 0 auto;
 }
 
-/* Fallback for browsers without subgrid support */
-@supports not (grid-template-rows: subgrid) {
-    .nw-pricing-card {
-        display: flex;
-        flex-direction: column;
-    }
+.nw-pricing-card__price-block {
+    flex: 0 0 auto;
+}
 
-    .nw-pricing-card__header {
-        flex: 0 0 auto;
-    }
+.nw-pricing-card__features {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+}
 
-    .nw-pricing-card__price-block {
-        flex: 0 0 auto;
-    }
-
-    .nw-pricing-card__features {
-        flex: 1 1 auto;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .nw-pricing-card__footer {
-        flex: 0 0 auto;
-    }
+.nw-pricing-card__footer {
+    flex: 0 0 auto;
 }
 
 .nw-pricing-card:nth-child(1) { animation-delay: 0ms; }
@@ -793,8 +801,12 @@
         max-width: none;
     }
 
+    .nw-pricing-toggle {
+        max-width: 100%;
+    }
+
     .nw-pricing-toggle__label {
-        min-width: 80px;
+        min-width: 0;
         padding: 0 14px;
         font-size: 14px;
     }
@@ -873,7 +885,7 @@
 
 @media (max-width: 440px) {
     .nw-pricing-toggle__label {
-        min-width: 70px;
+        min-width: 0;
         padding: 0 10px;
         font-size: 13px;
     }
