@@ -7,9 +7,7 @@ use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
-use Tests\TestCase;
 
-uses(TestCase::class);
 
 test('workspace broadcasts are synchronous, allow-listed, and dispatched only after commit', function () {
     config(['broadcasting.default' => 'null']);

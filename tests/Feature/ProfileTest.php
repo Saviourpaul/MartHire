@@ -82,7 +82,7 @@ test('an applicant must provide a profile image, date of birth, phone, address a
 });
 
 test('a non-applicant is not required to fill optional profile fields', function () {
-    $organizationUser = User::factory()->organization()->create();
+    $organizationUser = onboardedOrganizationUser();
 
     $this->actingAs($organizationUser)
         ->patch('/profile', [

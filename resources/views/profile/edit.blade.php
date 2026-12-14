@@ -6,7 +6,7 @@
     </x-slot>
 
     @if ($user->isApplicant())
-        <main class="nw-applicant-profile-main">
+        <div class="nw-applicant-profile-main">
             @include('profile.partials.applicant-profile-sections')
             <section id="password" class="nw-panel nw-profile-card">
                 @include('profile.partials.update-password-form')
@@ -15,7 +15,7 @@
                 @include('profile.partials.delete-user-form')
             </section>
 c            <p class="nw-form-hint">{{ __('Need a hand?') }} <a class="nw-link" href="{{ url('/ContactUs') }}">{{ __('Get in touch') }}</a></p>
-        </main>
+        </div>
     @else
         <div class="nw-account-grid" x-data="{
             sidebarOpen: false,

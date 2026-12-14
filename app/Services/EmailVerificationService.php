@@ -169,11 +169,16 @@ class EmailVerificationService
         $now = now();
         $queueWelcomeEmail = $verifiedNow && $user->welcome_email_queued_at === null;
 
+        // Only the first verification activates the account. Once an email is
+        // verified, the status belongs to administrators: a later Google sign-in
+        // or invitation acceptance must not lift an administrative hold.
         $user->forceFill([
             'email_verified_at' => $user->email_verified_at ?? $now,
-            'status' => UserStatus::Active,
-            'approved_at' => $user->approved_at ?? $now,
-            'suspended_at' => null,
+            ...($verifiedNow ? [
+                'status' => UserStatus::Active,
+                'approved_at' => $user->approved_at ?? $now,
+                'suspended_at' => null,
+            ] : []),
             'email_verification_code_hash' => null,
             'email_verification_challenge_id' => null,
             'email_verification_expires_at' => null,

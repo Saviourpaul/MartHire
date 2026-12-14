@@ -61,7 +61,7 @@ test('admin demo request review opens as a full page and is restricted to author
     $this->actingAs($admin);
     $index = $this->get(route('admin.demo-requests.index'))->assertOk();
     $reviewUrl = route('admin.demo-requests.show', $request);
-    preg_match('/<a\\b[^>]*href="'.preg_quote($reviewUrl, '/').'"[^>]*>.*?Review.*?<\\/a>/s', $index->getContent(), $reviewLink);
+    preg_match('/<a\\b[^>]*href="'.preg_quote($reviewUrl, '/').'"[^>]*>.*?View.*?<\\/a>/s', $index->getContent(), $reviewLink);
 
     expect($reviewLink)->not->toBeEmpty()
         ->and($reviewLink[0])->not->toContain('data-live-link');

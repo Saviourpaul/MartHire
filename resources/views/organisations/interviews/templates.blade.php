@@ -24,10 +24,6 @@
     @endphp
 
     <div class="nw-email-studio" x-data='organizationEmailTemplateStudio({{ Js::from($studioState)->toHtml() }})'>
-        @if (session('success'))
-            <p class="nw-notice nw-notice--success" role="status">{{ session('success') }}</p>
-        @endif
-
         @if (! $selectedTemplate)
             <section class="nw-email-studio__intro" aria-labelledby="email-studio-intro-heading">
                 <div>

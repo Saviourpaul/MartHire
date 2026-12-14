@@ -59,7 +59,10 @@ class UpdateJobRequest extends FormRequest
             'workplace_type' => ['required', 'string', Rule::in(array_keys(Job::workplaceTypeOptions()))],
             'logo' => $this->hasFile('logo')
                 ? ['nullable', File::image()->types(['jpg', 'jpeg', 'png', 'webp', 'gif'])->max(2048)]
-                : ['nullable', 'string', 'max:2048'],
+                // The stored path is always chosen by the server. Accepting a
+                // string here would let a client point the job at (and later
+                // delete) any file on the shared public disk.
+                : ['prohibited'],
             'remove_logo' => ['nullable', 'boolean'],
             'requires_identity_document' => ['required', 'boolean'],
             'identity_requirement_reason' => [

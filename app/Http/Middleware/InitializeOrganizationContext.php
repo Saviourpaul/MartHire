@@ -44,7 +44,7 @@ class InitializeOrganizationContext
         $membership = $memberships->firstWhere('organization_id', (int) $request->session()->get('active_organization_id'))
             ?? $memberships->first();
         $organization = $membership?->organization;
-        $this->context->set($organization, $request->routeIs('home', 'Browse-jobs', 'client.jobs-listings', 'job-details', 'applications.create'));
+        $this->context->set($organization, $request->routeIs('home', 'applications.create'));
         $request->attributes->set('organization', $organization);
         $request->attributes->set('organizationMemberships', $memberships);
 

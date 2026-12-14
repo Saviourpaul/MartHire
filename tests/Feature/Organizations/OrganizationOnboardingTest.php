@@ -55,7 +55,7 @@ function freshOrganizationOnboardingOwner(): array
 }
 
 test('public registration is limited to applicants while approved organization onboarding remains separate', function () {
-    $this->post(route('register'), [
+    $this->from(route('register'))->post(route('register'), [
         'first_name' => 'New', 'last_name' => 'Employer', 'email' => 'employer@example.test',
         'password' => 'Vx9#Lp2qZmT8oWr$', 'password_confirmation' => 'Vx9#Lp2qZmT8oWr$', 'account_type' => 'organization',
     ])->assertRedirect(route('register'))->assertSessionHasErrors('account_type');
@@ -210,7 +210,7 @@ test('owner can finish onboarding and continue directly to the authorized job cr
 
 test('organization members without job creation permission cannot use the first job action', function () {
     [$organization, $owner] = freshOrganizationOnboardingOwner();
-    $membership = addOrganizationMember($organization, OrganizationRole::HiringManager);
+    $membership = addOrganizationMember($organization, OrganizationRole::HiringManager, completeOnboarding: false);
     $manager = $membership->user;
 
     $this->actingAs($manager)->post(route('organisations.onboarding.welcome'), ['recruitment_focus' => 'hiring_manager'])

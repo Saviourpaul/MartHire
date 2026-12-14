@@ -1,6 +1,6 @@
 @props([
     'title' => 'Hiring starts with a connection',
-    'description' => 'MartHire brings organizations and job seekers together. Discover a more connected way to approach hiring and your next opportunity.',
+    'description' => 'Marthire brings organizations and job seekers together. Discover a more connected way to approach hiring and your next opportunity.',
 ])
 
 <!DOCTYPE html>
@@ -8,7 +8,7 @@
     <head>
         @php
     $pageTitle = html_entity_decode(trim((string) ($title ?? 'Hiring starts with a connection')), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-    $pageDescription = $description ?? 'MartHire brings organizations and job seekers together. Discover a more connected way to approach hiring and your next opportunity.';
+    $pageDescription = $description ?? 'Marthire brings organizations and job seekers together. Discover a more connected way to approach hiring and your next opportunity.';
 @endphp
 
 <meta charset="utf-8">
@@ -16,16 +16,16 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <meta name="description" content="{{ $pageDescription }}">
 <meta name="color-scheme" content="light dark">
-<meta name="application-name" content="MartHire">
-<meta property="og:site_name" content="MartHire">
+<meta name="application-name" content="Marthire">
+<meta property="og:site_name" content="Marthire">
 <meta property="og:type" content="website">
-<meta property="og:title" content="{{ $pageTitle }} | MartHire">
+<meta property="og:title" content="{{ $pageTitle }} | Marthire">
 <meta property="og:description" content="{{ $pageDescription }}">
 <meta property="og:url" content="{{ url()->current() }}">
 <meta property="og:image" content="{{ asset('asset/images/favicon.ico') }}">
 <link rel="canonical" href="{{ url()->current() }}">
 <link rel="icon" type="image" href="{{ asset('asset/images/favicon.ico') }}">
-<title>{{ $pageTitle }} | MartHire</title>
+<title>{{ $pageTitle }} | Marthire</title>
 
 <script>
     (() => {
