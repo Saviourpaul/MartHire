@@ -66,16 +66,44 @@ function organizationWithOwner(): array
     return [$organization, $owner];
 }
 
-function addOrganizationMember(Organization $organization, OrganizationRole $role, OrganizationMemberStatus $status = OrganizationMemberStatus::Active): OrganizationMember
+/**
+ * Members finish onboarding by default: every workspace route sends members
+ * with incomplete onboarding to the onboarding flow first. Pass false to test
+ * that flow itself.
+ */
+function addOrganizationMember(Organization $organization, OrganizationRole $role, OrganizationMemberStatus $status = OrganizationMemberStatus::Active, bool $completeOnboarding = true): OrganizationMember
 {
     $user = User::factory()->organization()->create();
 
-    return app(OrganizationContext::class)->runInOrganization($organization, fn () => OrganizationMember::create([
-        'organization_id' => $organization->id,
-        'user_id' => $user->id,
-        'role' => $role,
-        'status' => $status,
+    return app(OrganizationContext::class)->runInOrganization($organization, function () use ($organization, $user, $role, $status, $completeOnboarding): OrganizationMember {
+        $member = OrganizationMember::create([
+            'organization_id' => $organization->id,
+            'user_id' => $user->id,
+            'role' => $role,
+            'status' => $status,
+        ]);
+
+        if ($completeOnboarding) {
+            completeOrganizationOnboarding($member);
+        }
+
+        return $member;
+    });
+}
+
+function completeOrganizationOnboarding(OrganizationMember $member): void
+{
+    app(OrganizationContext::class)->runInOrganization($member->organization, fn () => $member->onboardingProgress()->updateOrCreate([], [
+        'current_step' => 'complete',
+        'completed_steps' => ['welcome', 'profile', 'team', 'finish'],
+        'completed_at' => now(),
     ]));
+}
+
+/** An organization account (its own new organization) that has finished onboarding. */
+function onboardedOrganizationUser(): User
+{
+    return organizationWithOwner()[1];
 }
 
 function useUnavailableRateLimitStore(): void

@@ -47,7 +47,7 @@ test('admin live dashboard refreshes cached metrics and recent rows together', f
     $response = $this->getJson(route('admin.dashboard'), ['X-Live-Tables' => 'admin-dashboard'])
         ->assertOk()->assertJsonStructure(['regions' => ['admin-dashboard'], 'url', 'title']);
     $html = $response->json('regions.admin-dashboard');
-    expect($html)->toContain('Fresh DashboardAccount', 'data-live-table="admin-dashboard"', 'data-live-topics="users,notifications"')
+    expect($html)->toContain('Fresh DashboardAccount', 'data-live-table="admin-dashboard"', 'data-live-topics="users,notifications,demo-requests"')
         ->not->toContain('<html', '<body');
     preg_match('/Applicants<\/span>.*?<span class="nw-stat__value">([^<]*)<\/span>/s', $html, $metric);
     expect($metric[1] ?? null)->toBe('2');

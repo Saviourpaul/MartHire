@@ -71,12 +71,14 @@ test('admin can change a user\'s role and status', function () {
     $admin = User::factory()->admin()->create();
     $target = User::factory()->create();
 
+    // Organization access is only granted through an approved demo request,
+    // so exercise a role change that admins are still allowed to make.
     $this->actingAs($admin)->patch(route('admin.users.update', $target), [
-        'role' => UserRole::Organization->value,
+        'role' => UserRole::Admin->value,
         'status' => UserStatus::Active->value,
     ])->assertSessionHasNoErrors()->assertRedirect();
 
-    expect($target->fresh()->role)->toBe(UserRole::Organization);
+    expect($target->fresh()->role)->toBe(UserRole::Admin);
 });
 
 test('admin can suspend and reactivate a user', function () {
