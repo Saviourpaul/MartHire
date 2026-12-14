@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Enums\ApplicationDocumentType;
 use App\Http\Requests\StoreApplicationFormRequest;
 use App\Models\ApplicantProfile;
-use App\Models\ApplicationDocument;
 use App\Models\ApplicationForm;
 use App\Models\Job;
 use App\Models\User;
@@ -28,20 +27,6 @@ use Throwable;
 class JobApplicationController extends Controller
 {
     use AuthorizesRequests;
-
-    public function index(Request $request): View
-    {
-        $applications = $request->user()
-            ->applications()
-            ->with(['job', 'documents'])
-            ->latest('submitted_at')
-            ->paginate(10)
-            ->withQueryString();
-
-        return view('client.jobs', [
-            'applications' => $applications,
-        ]);
-    }
 
     public function create(Request $request, Job $job): View|RedirectResponse
     {
@@ -268,32 +253,5 @@ class JobApplicationController extends Controller
             'application' => $applicationForm->load(['job', 'applicant', 'documents', 'statusHistories.changedBy', 'interviews']),
             'publicJob' => $applicationForm->job ? app(PublicJobService::class)->native($applicationForm->job) : null,
         ]), ['client-application']);
-    }
-
-    public function documents(Request $request): View
-    {
-        $documents = ApplicationDocument::query()
-            ->with('applicationForm.job')
-            ->whereHas('applicationForm', fn ($query) => $query->where('user_id', $request->user()->id))
-            ->latest()
-            ->paginate(10)
-            ->withQueryString();
-
-        return view('client.documents', [
-            'documents' => $documents,
-        ]);
-    }
-
-    public function notifications(Request $request): View
-    {
-        $notifications = $request->user()
-            ->notifications()
-            ->latest()
-            ->paginate(10)
-            ->withQueryString();
-
-        return view('client.notifications', [
-            'notifications' => $notifications,
-        ]);
     }
 }

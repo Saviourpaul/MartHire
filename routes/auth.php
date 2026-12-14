@@ -65,7 +65,10 @@ Route::middleware('auth')->group(function () {
     Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])
         ->name('password.confirm');
 
-    Route::post('confirm-password', [ConfirmablePasswordController::class, 'store']);
+    // Password re-checks must be rate limited like login: a stolen session
+    // could otherwise brute-force the account password here.
+    Route::post('confirm-password', [ConfirmablePasswordController::class, 'store'])
+        ->middleware('throttle:6,1');
 
     Route::post('password/reset-link', [PasswordResetLinkController::class, 'storeForAuthenticatedUser'])
         ->middleware('throttle:password-reset')

@@ -6,6 +6,7 @@
     </x-slot>
 
     @fragment('organization-dashboard')
+    <div data-live-table="organization-dashboard" data-live-topics="applications,candidates,interviews,notifications,jobs,team" data-live-interval="30000" data-live-url="{{ request()->fullUrl() }}">
     <div class="nw-stats">
         <div class="nw-stat">
             <div class="nw-stat__top">
@@ -65,7 +66,9 @@
                         <tbody>
                             @foreach ($recentApplications as $application)
                                 <tr>
-                                    <td class="nw-table__main">{{ $application->job?->title }}</td>
+                                    <td class="nw-table__main">
+                                        <div class="nw-table__role"><a href="{{ route('organisations.candidates.show', $application) }}">{{ $application->job?->title }}</a></div>
+                                    </td>
                                     <td>{{ trim(($application->applicant?->first_name ?? '').' '.($application->applicant?->last_name ?? '')) }}</td>
                                     <td><x-status-badge :status="$application->status" /></td>
                                     <td>{{ $application->submitted_at?->format('j M Y') }}</td>
@@ -114,6 +117,7 @@
                         <li class="{{ in_array($key, $permissions, true) ? 'is-allowed' : 'is-denied' }}">
                             <x-icon :name="in_array($key, $permissions, true) ? 'check' : 'close'" />
                             {{ $label }}
+                            <span class="nw-sr-only">{{ in_array($key, $permissions, true) ? __('(allowed)') : __('(not allowed)') }}</span>
                         </li>
                     @endforeach
                 </ul>

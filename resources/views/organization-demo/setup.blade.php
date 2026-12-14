@@ -27,18 +27,18 @@
             <div>
                 <x-input-label for="contact_first_name" :value="__('First name')" />
                 <x-text-input id="contact_first_name" name="contact_first_name" :value="old('contact_first_name', $demoRequest->contact_first_name)" required autocomplete="given-name" />
-                <x-input-error :messages="$errors->get('contact_first_name')" />
+                <x-input-error for="contact_first_name" :messages="$errors->get('contact_first_name')" />
             </div>
             <div>
                 <x-input-label for="contact_last_name" :value="__('Last name')" />
                 <x-text-input id="contact_last_name" name="contact_last_name" :value="old('contact_last_name', $demoRequest->contact_last_name)" required autocomplete="family-name" />
-                <x-input-error :messages="$errors->get('contact_last_name')" />
+                <x-input-error for="contact_last_name" :messages="$errors->get('contact_last_name')" />
             </div>
         </div>
         <div>
             <x-input-label for="password" :value="__('Create password')" />
             <x-text-input id="password" name="password" type="password" required autocomplete="new-password" />
-            <x-input-error :messages="$errors->get('password')" />
+            <x-input-error for="password" :messages="$errors->get('password')" />
         </div>
         <div>
             <x-input-label for="password_confirmation" :value="__('Confirm password')" />
