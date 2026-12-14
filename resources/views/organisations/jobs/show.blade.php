@@ -4,7 +4,35 @@
 <x-app-layout>
     <x-slot name="title">{{ $job->title }}</x-slot>
     <x-slot name="header">
-        <h1 class="nw-heading">Job Details</h1>
+        <h1 class="nw-heading">{{ $job->title }}</h1>
+    </x-slot>
+    <x-slot name="actions">
+        <a class="nw-button nw-button--outline nw-button--small" href="{{ route('organisations.jobs.index') }}">
+            <x-icon name="arrow-left" /> {{ __('All jobs') }}
+        </a>
+        @if ($job->isAcceptingApplications())
+            <a class="nw-button nw-button--outline nw-button--small" href="{{ route('jobs.show', $job) }}" target="_blank" rel="noopener">
+                <x-icon name="arrow-up-right" /> {{ __('View public page') }}
+            </a>
+        @endif
+        @can('update', $job)
+            @unless ($job->isSuspended())
+                <a class="nw-button nw-button--outline nw-button--small" href="{{ route('organisations.jobs.edit', $job) }}">
+                    <x-icon name="pencil" /> {{ __('Edit') }}
+                </a>
+            @endunless
+        @endcan
+        @can('close', $job)
+            @unless ($job->isClosed() || $job->isSuspended())
+                <form method="POST" action="{{ route('organisations.jobs.close', $job) }}" data-confirm="{{ __('Close this job to new applications? Existing applications will stay available.') }}" data-confirm-label="{{ __('Close job') }}" data-confirm-type="warning">
+                    @csrf
+                    <input type="hidden" name="confirm_closure" value="1">
+                    <button type="submit" class="nw-button nw-button--outline nw-button--small">
+                        <x-icon name="pause" /> {{ __('Close job') }}
+                    </button>
+                </form>
+            @endunless
+        @endcan
     </x-slot>
 
     @if ($errors->any())
@@ -24,7 +52,6 @@
             </div>
             <div class="nw-job-card__identity">
                 <p class="nw-job-card__company">{{ $job->company }}</p>
-                <h2 class="nw-job-card__title">{{ $job->title }}</h2>
                 <div class="nw-job-card__badges">
                     <x-status-badge :status="$job->status" class="nw-job-card__status" />
                     @if ($job->workplace_type)
@@ -32,7 +59,6 @@
                     @endif
                 </div>
             </div>
-            
         </header>
 
         {{-- Meta Grid --}}

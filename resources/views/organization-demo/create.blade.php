@@ -2,7 +2,7 @@
     <section class="nw-demo-page" aria-labelledby="demo-title">
         <div class="nw-demo-page__inner">
             <div class="nw-demo-page__story">
-                <h1 id="demo-title">See how MartHire can work for your business</h1>
+                <h1 id="demo-title">See how Marthire can work for your business</h1>
                 <p>Explore a clearer way to manage candidates, interviews, and your hiring workflow from start to finish.</p>
                 <ul class="nw-demo-page__benefits">
                     <li><x-icon name="check" />Keep candidates and hiring activity in one workspace</li>
@@ -37,12 +37,12 @@
                             <div class="nw-field">
                                 <x-input-label for="contact_first_name" :value="__('First name')" />
                                 <x-text-input id="contact_first_name" name="contact_first_name" :value="old('contact_first_name')" required autocomplete="given-name" />
-                                <x-input-error :messages="$errors->get('contact_first_name')" />
+                                <x-input-error for="contact_first_name" :messages="$errors->get('contact_first_name')" />
                             </div>
                             <div class="nw-field">
                                 <x-input-label for="contact_last_name" :value="__('Last name')" />
                                 <x-text-input id="contact_last_name" name="contact_last_name" :value="old('contact_last_name')" required autocomplete="family-name" />
-                                <x-input-error :messages="$errors->get('contact_last_name')" />
+                                <x-input-error for="contact_last_name" :messages="$errors->get('contact_last_name')" />
                             </div>
                         </div>
 
@@ -50,12 +50,12 @@
                             <div class="nw-field">
                                 <x-input-label for="business_email" :value="__('Work email')" />
                                 <x-text-input id="business_email" name="business_email" type="email" :value="old('business_email')" required autocomplete="email" />
-                                <x-input-error :messages="$errors->get('business_email')" />
+                                <x-input-error for="business_email" :messages="$errors->get('business_email')" />
                             </div>
                             <div class="nw-field">
                                 <x-input-label for="company_name" :value="__('Company name')" />
                                 <x-text-input id="company_name" name="company_name" :value="old('company_name')" required autocomplete="organization" />
-                                <x-input-error :messages="$errors->get('company_name')" />
+                                <x-input-error for="company_name" :messages="$errors->get('company_name')" />
                             </div>
                         </div>
 
@@ -74,7 +74,7 @@
                                     <option value="{{ $size }}" @selected(old('organization_size') === $size)>{{ $size }} {{ __('employees') }}</option>
                                 @endforeach
                             </select>
-                            <x-input-error :messages="$errors->get('organization_size')" />
+                            <x-input-error for="organization_size" :messages="$errors->get('organization_size')" />
                         </div>
 
                         <p class="nw-form-hint">

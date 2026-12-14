@@ -164,7 +164,7 @@ Route::middleware(['auth', 'verified', 'active.account', 'throttle:downloads'])-
 Route::get('/dashboard', DashboardController::class)
     ->middleware(['auth', 'verified'])->name('dashboard');
 
-Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'verified', 'active.account', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
     Route::get('dashboard/analytics', [AdminDashboardController::class, 'analytics'])->name('dashboard.analytics');
     Route::get('dashboard/active-users', [AdminDashboardController::class, 'activeUsers'])->name('dashboard.active-users');
@@ -220,7 +220,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::post('users/{user}/password-reset', [UserManagementController::class, 'sendPasswordReset'])->name('users.password-reset');
 });
 
-Route::middleware(['auth', 'verified', 'role:organization', 'organization.onboarding.complete'])->prefix('organisations')->name('organisations.')->group(function () {
+Route::middleware(['auth', 'verified', 'active.account', 'role:organization', 'organization.onboarding.complete'])->prefix('organisations')->name('organisations.')->group(function () {
     Route::middleware('active.account')->prefix('onboarding')->name('onboarding.')->group(function () {
         Route::get('/', [OrganizationOnboardingController::class, 'show'])->name('show');
         Route::post('welcome', [OrganizationOnboardingController::class, 'saveWelcome'])->name('welcome');
@@ -290,7 +290,7 @@ Route::middleware(['auth', 'verified', 'role:organization', 'organization.onboar
     Route::delete('jobs/{job}', [JobController::class, 'destroy'])->name('jobs.destroy');
 });
 
-Route::middleware(['auth', 'verified', 'role:applicant'])->prefix('client')->name('client.')->group(function () {
+Route::middleware(['auth', 'verified', 'active.account', 'role:applicant'])->prefix('client')->name('client.')->group(function () {
     Route::get('dashboard', [ClientDashboardController::class, 'index'])->name('dashboard');
     Route::get('applications/{applicationForm}', [JobApplicationController::class, 'show'])
         ->middleware('active.account')->name('applications.show');
@@ -320,7 +320,7 @@ Route::middleware(['auth', 'organization.onboarding.complete'])->group(function 
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->middleware('throttle:6,1')->name('profile.destroy');
     Route::middleware(['verified', 'active.account', 'role:applicant'])->prefix('profile')->name('profile.')->group(function () {
         Route::patch('details', [ApplicantProfileController::class, 'updateDetails'])->name('details.update');
         Route::patch('skills', [ApplicantProfileController::class, 'updateSkills'])->name('skills.update');

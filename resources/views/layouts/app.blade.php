@@ -18,23 +18,23 @@
         );
         $pageDescription =
             $description ??
-            'MartHire brings organizations and job seekers together. Discover a more connected way to approach hiring and your next opportunity.';
+            'Marthire brings organizations and job seekers together. Discover a more connected way to approach hiring and your next opportunity.';
     @endphp
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="description" content="{{ $pageDescription }}">
     <meta name="color-scheme" content="light dark">
-    <meta name="application-name" content="MartHire">
-    <meta property="og:site_name" content="MartHire">
+    <meta name="application-name" content="Marthire">
+    <meta property="og:site_name" content="Marthire">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="{{ $pageTitle }} | MartHire">
+    <meta property="og:title" content="{{ $pageTitle }} | Marthire">
     <meta property="og:description" content="{{ $pageDescription }}">
     <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:image" content="{{ asset('asset/images/favicon.ico') }}">
     <link rel="canonical" href="{{ url()->current() }}">
     <link rel="icon" type="image" href="{{ asset('asset/images/favicon.ico') }}">
-    <title>{{ $pageTitle }} | MartHire</title>
+    <title>{{ $pageTitle }} | Marthire</title>
 
     <script>
         (() => {
@@ -89,7 +89,7 @@
             });
         },
     }" x-on:keydown.escape.window="sidebar = false"
-    x-on:keydown.window="if ($event.key === '/' && ! ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) { $event.preventDefault(); $refs.search.focus(); }">
+    x-on:keydown.window="if ($event.key === '/' && ! ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) { $event.preventDefault(); $refs.search?.focus(); }">
     <a class="nw-skip-link" href="#main-content">{{ __('Skip to content') }}</a>
 
     <aside id="app-sidebar" class="nw-sidebar" x-bind:class="{ 'is-open': sidebar }" x-bind:inert="mobile && !sidebar"
@@ -125,6 +125,9 @@
                 <x-icon name="menu" /><span class="nw-sr-only">{{ __('Open menu') }}</span>
             </button>
 
+            {{-- Job search is for job seekers; organization and admin users
+                 work inside their own workspace. --}}
+            @unless (auth()->user()?->isOrganization() || auth()->user()?->isAdmin())
             <form class="nw-topbar__search" role="search" method="get" action="{{ route('workable-jobs.index') }}">
                 <x-icon name="search" />
                 <label class="nw-sr-only" for="app-search">{{ __('Search jobs') }}</label>
@@ -132,11 +135,14 @@
                     placeholder="{{ __('Search jobs') }}" autocomplete="off">
                 <kbd aria-hidden="true">/</kbd>
             </form>
+            @endunless
 
             <div class="nw-topbar__actions">
-                <a class="nw-button nw-button--primary nw-button--small nw-topbar__cta"
-                    href="{{ route('workable-jobs.index') }}">{{ __('Find jobs') }} <x-icon
-                        name="arrow-up-right" /></a>
+                @unless (auth()->user()?->isOrganization() || auth()->user()?->isAdmin())
+                    <a class="nw-button nw-button--primary nw-button--small nw-topbar__cta"
+                        href="{{ route('workable-jobs.index') }}">{{ __('Find jobs') }} <x-icon
+                            name="arrow-up-right" /></a>
+                @endunless
 
                 <button type="button" class="nw-icon-button" data-theme-toggle
                     title="{{ __('Switch light or dark') }}">

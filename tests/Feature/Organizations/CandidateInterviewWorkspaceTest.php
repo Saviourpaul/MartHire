@@ -187,6 +187,20 @@ test('default reschedule messages retain meeting destination and invalidate olde
         ->assertSessionHasErrors('version');
 });
 
+test('an outdated signed response link cannot be revived by posting the current version', function () {
+    [$owner, $applicant, $application] = interviewWorkspaceApplication();
+    $this->actingAs($owner)->post(route('organisations.interviews.store', $application), interviewWorkspacePayload())->assertSessionHasNoErrors();
+    $interview = Interview::withoutGlobalScopes()->sole();
+    $oldLink = CandidateMessage::withoutGlobalScopes()->sole()->confirm_url;
+    $this->actingAs($owner)->patch(route('organisations.interviews.update', $interview), interviewWorkspacePayload([
+        '_interview_form' => 'edit-'.$interview->id, 'version' => 1, 'start_time' => '12:00', 'end_time' => '13:00',
+    ]))->assertSessionHasNoErrors();
+
+    // The signature covers only the query string; a body value must not override it.
+    $this->actingAs($applicant)->post($oldLink, ['version' => 2])->assertGone();
+    expect($interview->fresh()->candidate_response)->toBe(InterviewCandidateResponse::Pending);
+});
+
 test('signed interview responses render safely and record confirmation once', function () {
     [$owner, $applicant, $application] = interviewWorkspaceApplication();
     $this->actingAs($owner)->post(route('organisations.interviews.store', $application), interviewWorkspacePayload())->assertSessionHasNoErrors();

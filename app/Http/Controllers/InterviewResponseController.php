@@ -34,7 +34,7 @@ class InterviewResponseController extends Controller
     {
         return $this->withInterview($request, $interview, function (Interview $record) use ($request, $response): Response {
             $this->ensureAvailable($request, $record);
-            $record = $this->interviews->respond($record, $response, $request->integer('version'));
+            $record = $this->interviews->respond($record, $response, $this->signedVersion($request));
 
             return response()->view('interviews.responded', [
                 'interview' => $record,
@@ -63,9 +63,18 @@ class InterviewResponseController extends Controller
 
     private function ensureAvailable(Request $request, Interview $interview): void
     {
-        abort_unless($request->integer('version') === $interview->version
+        abort_unless($this->signedVersion($request) === $interview->version
             && in_array($interview->status, [InterviewStatus::Scheduled, InterviewStatus::Rescheduled], true)
             && $interview->end_at->isFuture(), 410);
+    }
+
+    /**
+     * The version is part of the signed query string. Reading it with
+     * input() would let a POST body override the signed value.
+     */
+    private function signedVersion(Request $request): int
+    {
+        return (int) $request->query('version');
     }
 
     /** @return array<string, string> */

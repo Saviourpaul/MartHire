@@ -83,7 +83,7 @@ test('candidate filters and a JSON stage action stay synchronized with the same 
         ->assertJsonPath('topics', ['candidates', 'applications'])
         ->assertSessionMissing('success');
     $response = $this->withHeader('X-Live-Tables', 'organization-candidates')->getJson(route('organisations.candidates.index', [
-        'stage' => 'shortlisted', 'search' => 'Live', 'job_id' => $application->job_id,
+        'stage' => 'shortlisted', 'search' => 'Live', 'job' => $application->job->slug,
     ]))->assertOk();
     expect($response->json('regions.organization-candidates'))->toContain('Live Candidate', 'Shortlisted', 'data-live-link');
     $this->withHeader('X-Live-Tables', 'organization-candidates')->getJson(route('organisations.candidates.index', ['stage' => 'submitted']))

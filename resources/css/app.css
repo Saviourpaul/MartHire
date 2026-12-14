@@ -8180,7 +8180,8 @@ a.nw-chip {
 }
 
 .nw-permissions-list li.is-allowed svg {
-    color: var(--nw-mint, #22c55e);
+    /* --nw-mint is a pastel surface tone; as a stroke it was nearly invisible. */
+    color: var(--nw-ink);
 }
 
 .nw-dash-grid .nw-panel,

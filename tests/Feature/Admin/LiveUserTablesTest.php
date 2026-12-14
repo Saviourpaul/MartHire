@@ -46,7 +46,7 @@ test('changing a role immediately removes the account from its old filtered cate
     $admin = User::factory()->admin()->create();
     $target = User::factory()->create();
     $this->actingAs($admin)->withHeader('X-Live-Action', '1')->patchJson(route('admin.users.update', $target), [
-        'role' => UserRole::Organization->value, 'status' => UserStatus::Active->value,
+        'role' => UserRole::Admin->value, 'status' => UserStatus::Active->value,
     ])->assertOk();
     $response = $this->withHeader('X-Live-Tables', 'admin-users')->getJson(route('admin.users.applicants'));
     $response->assertOk();

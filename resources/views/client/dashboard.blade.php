@@ -6,8 +6,9 @@
 
     <div class="nw-applicant-dashboard" x-data="applicantProfileChecklistEditor" x-on:open-applicant-profile-editor.window="open($event.detail)" x-on:submit="submitForm($event)" x-on:input="clearFieldError($event)" x-on:change="clearFieldError($event)">
     @fragment('client-dashboard')
+    <div data-live-table="client-dashboard" data-live-topics="applications,interviews,notifications,jobs" data-live-pages="applications_page" data-live-interval="30000" data-live-url="{{ request()->fullUrl() }}">
     <div class="nw-applicant-dashboard-grid">
-        <main class="nw-applicant-dashboard-main">
+        <div class="nw-applicant-dashboard-main">
 
     <section id="applications" class="nw-panel" aria-labelledby="applications-heading">
         <header class="nw-panel__head">
@@ -56,7 +57,7 @@
     </section>
 
     
-        </main>
+        </div>
 
         <aside class="nw-dashboard-profile-sidebar" aria-label="{{ __('Applicant profile progress') }}">
             <x-applicant-profile-checklist :checklist="$profileChecklist" />

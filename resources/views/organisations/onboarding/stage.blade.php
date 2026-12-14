@@ -160,7 +160,7 @@
                         <div class="nw-field">
                             <label class="nw-label" for="onboarding-name">{{ __('Organization name') }} <span aria-hidden="true">*</span></label>
                             <input class="nw-input" id="onboarding-name" name="name" maxlength="255" required x-model="companyName" autocomplete="organization">
-                            <x-input-error :messages="$errors->get('name')" />
+                            <x-input-error for="onboarding-name" :messages="$errors->get('name')" />
                         </div>
 
                         <details class="nw-onboarding-v2-optional-details" @if (old('industry', $settings->industry) || old('organization_size', $settings->organization_size) || old('about', $settings->about) || $errors->hasAny(['industry', 'organization_size', 'about'])) open @endif>
@@ -169,7 +169,7 @@
                                 <div class="nw-field">
                                     <label class="nw-label" for="onboarding-industry">{{ __('Industry (optional)') }}</label>
                                     <input class="nw-input" id="onboarding-industry" name="industry" maxlength="100" x-model="industry" placeholder="{{ __('e.g. Technology') }}">
-                                    <x-input-error :messages="$errors->get('industry')" />
+                                    <x-input-error for="onboarding-industry" :messages="$errors->get('industry')" />
                                 </div>
                                 <div class="nw-field nw-field--full">
                                     <label class="nw-label" for="onboarding-size">{{ __('Organization size (optional)') }}</label>
@@ -181,12 +181,12 @@
                                             </option>
                                         @endforeach
                                     </select>
-                                    <x-input-error :messages="$errors->get('organization_size')" />
+                                    <x-input-error for="onboarding-size" :messages="$errors->get('organization_size')" />
                                 </div>
                                 <div class="nw-field nw-field--full">
                                     <label class="nw-label" for="onboarding-about">{{ __('About your organization (optional)') }}</label>
                                     <textarea class="nw-input" id="onboarding-about" name="about" rows="4" maxlength="2000" x-model="about"></textarea>
-                                    <x-input-error :messages="$errors->get('about')" />
+                                    <x-input-error for="onboarding-about" :messages="$errors->get('about')" />
                                 </div>
                             </div>
                         </details>
@@ -389,7 +389,7 @@
                         <div class="nw-field">
                             <label class="nw-label" for="onboarding-name">{{ __('Organization name') }} <span aria-hidden="true">*</span></label>
                             <input class="nw-input" id="onboarding-name" name="name" maxlength="255" required x-model="companyName" autocomplete="organization">
-                            <x-input-error :messages="$errors->get('name')" />
+                            <x-input-error for="onboarding-name" :messages="$errors->get('name')" />
                         </div>
                         <details class="nw-onboarding-optional-details" @if (old('industry', $settings->industry) || old('organization_size', $settings->organization_size) || old('about', $settings->about) || $settings->companyLogoUrl() || $errors->hasAny(['industry', 'organization_size', 'about', 'company_logo', 'remove_company_logo'])) open @endif>
                             <summary>{{ __('Add company details (optional)') }}</summary>
@@ -397,7 +397,7 @@
                             <div class="nw-field">
                                 <label class="nw-label" for="onboarding-industry">{{ __('Industry (optional)') }}</label>
                                 <input class="nw-input" id="onboarding-industry" name="industry" maxlength="100" x-model="industry" placeholder="{{ __('e.g. Technology') }}">
-                                <x-input-error :messages="$errors->get('industry')" />
+                                <x-input-error for="onboarding-industry" :messages="$errors->get('industry')" />
                             </div>
                             <div class="nw-field nw-field--full">
                                 <label class="nw-label" for="onboarding-size">{{ __('Organization size (optional)') }}</label>
@@ -409,12 +409,12 @@
                                         </option>
                                     @endforeach
                                 </select>
-                                <x-input-error :messages="$errors->get('organization_size')" />
+                                <x-input-error for="onboarding-size" :messages="$errors->get('organization_size')" />
                             </div>
                             <div class="nw-field nw-field--full">
                                 <label class="nw-label" for="onboarding-about">{{ __('About your organization (optional)') }}</label>
                                 <textarea class="nw-input" id="onboarding-about" name="about" rows="4" maxlength="2000" x-model="about"></textarea>
-                                <x-input-error :messages="$errors->get('about')" />
+                                <x-input-error for="onboarding-about" :messages="$errors->get('about')" />
                             </div>
                             <div class="nw-field nw-field--full nw-organization-image-upload">
                                 <label class="nw-label" for="onboarding-logo">{{ __('Organization logo (optional)') }}</label>

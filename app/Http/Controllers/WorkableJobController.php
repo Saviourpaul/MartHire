@@ -37,32 +37,6 @@ use Throwable;
  */
 class WorkableJobController extends Controller
 {
-    public function home(): View
-    {
-        return view('Home', ['jobs' => $this->openJobs()]);
-    }
-
-    public function dashboard(): View
-    {
-        return view('dashboard', ['jobs' => $this->openJobs(), 'activity' => []]);
-    }
-
-    public function index(): View
-    {
-        $jobs = $this->openJobs();
-
-        $categories = $jobs
-            ->pluck('field')
-            ->filter()
-            ->unique()
-            ->sort()
-            ->values()
-            ->map(fn (string $name) => ['name' => $name, 'icon' => 'briefcase', 'blurb' => ''])
-            ->all();
-
-        return view('Jobs', ['jobs' => $jobs, 'categories' => $categories]);
-    }
-
     public function show(string $id): View
     {
         $posting = JobPosting::with('company')->where('shortcode', $id)->first();

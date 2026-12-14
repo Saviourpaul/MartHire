@@ -47,7 +47,6 @@
             __('Overview') => [
                 ['label' => __('Dashboard'), 'href' => route('client.dashboard'), 'icon' => 'grid', 'active' => request()->routeIs('client.dashboard')],
                 ['label' => __('My applications'), 'href' => route('client.dashboard').'#applications', 'icon' => 'file'],
-                ['label' => __('New roles'), 'href' => route('client.dashboard').'#recommended', 'icon' => 'spark'],
             ],
             __('Find work') => [
                 ['label' => __('Browse jobs'), 'href' => route('workable-jobs.index'), 'icon' => 'briefcase'],

@@ -87,7 +87,7 @@ class ExpirationResponse
             : config('auth.verification.expire', 60);
         [$actionRoute, $actionLabel] = match ($type) {
             'password_reset' => ['password.request', __('expiration.reset_action')],
-            'application_closed' => ['client.jobs-listings', __('expiration.browse_jobs_action')],
+            'application_closed' => ['jobs.index', __('expiration.browse_jobs_action')],
             'session' => $request->user()
                 ? ['dashboard', __('expiration.dashboard_action')]
                 : ['login', __('expiration.sign_in_action')],

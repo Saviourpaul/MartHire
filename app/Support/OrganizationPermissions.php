@@ -23,17 +23,41 @@ class OrganizationPermissions
         'interviewer' => ['view_jobs', 'view_candidates', 'add_notes', 'submit_evaluations', 'own_tasks'],
     ];
 
+    /**
+     * Active memberships already looked up in this request (or queued job),
+     * keyed by "organization:user". A list page asks can() several times per
+     * row, so without this every check repeated the same query. The user's own
+     * state is still checked on every call; only the membership row is cached,
+     * and any membership write flushes the cache (see OrganizationMember).
+     *
+     * @var array<string, OrganizationMember|false>
+     */
+    private array $memberships = [];
+
     public function __construct(private OrganizationContext $context) {}
 
     public function membership(User $user): ?OrganizationMember
     {
-        if (! $user->isOrganization() || ! $user->isActive() || ! $user->hasVerifiedEmail() || $user->trashed() || ! $this->context->organizationId()) {
+        $organizationId = $this->context->organizationId();
+
+        if (! $user->isOrganization() || ! $user->isActive() || ! $user->hasVerifiedEmail() || $user->trashed() || ! $organizationId) {
             return null;
         }
 
-        return OrganizationMember::withoutGlobalScope(OrganizationScope::class)
-            ->where('organization_id', $this->context->organizationId())->where('user_id', $user->id)
-            ->where('status', 'active')->first();
+        $key = $organizationId.':'.$user->getKey();
+
+        if (! array_key_exists($key, $this->memberships)) {
+            $this->memberships[$key] = OrganizationMember::withoutGlobalScope(OrganizationScope::class)
+                ->where('organization_id', $organizationId)->where('user_id', $user->id)
+                ->where('status', 'active')->first() ?? false;
+        }
+
+        return $this->memberships[$key] ?: null;
+    }
+
+    public function flushMemberships(): void
+    {
+        $this->memberships = [];
     }
 
     public function can(User $user, string $permission, ?Job $job = null, ?ApplicationForm $application = null): bool
