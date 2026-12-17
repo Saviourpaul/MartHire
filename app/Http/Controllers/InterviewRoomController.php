@@ -28,7 +28,11 @@ class InterviewRoomController extends Controller
     {
         abort_unless($request->user()->isApplicant(), 403);
 
-        return $this->page($request, $interview, (int) $request->query('version'), route('interviews.room.pass', $interview));
+        return $this->page($request, $interview, (int) $request->query('version'), [
+            'passUrl' => route('interviews.room.pass', $interview),
+            'chatUrl' => route('interviews.room.chat.index', $interview),
+            'notesUrl' => null,
+        ]);
     }
 
     /** The panel's room page, from the workspace. */
@@ -36,11 +40,16 @@ class InterviewRoomController extends Controller
     {
         abort_if($request->user()->isApplicant(), 403);
 
-        return $this->page($request, $interview, $interview->version, route('organisations.interviews.room.pass', $interview));
+        return $this->page($request, $interview, $interview->version, [
+            'passUrl' => route('organisations.interviews.room.pass', $interview),
+            'chatUrl' => route('organisations.interviews.room.chat.index', $interview),
+            'notesUrl' => Gate::allows('viewNotes', $interview) ? route('organisations.interviews.notes.update', $interview) : null,
+        ]);
     }
 
     /** Before the room opens, the page says when to come back instead of refusing. */
-    private function page(Request $request, Interview $interview, int $version, string $passUrl): Response
+    /** @param array{passUrl: string, chatUrl: string, notesUrl: ?string} $urls */
+    private function page(Request $request, Interview $interview, int $version, array $urls): Response
     {
         Gate::authorize('viewRoom', [$interview, $version]);
 
@@ -52,7 +61,7 @@ class InterviewRoomController extends Controller
         return response()->view('interviews.room', [
             'interview' => $interview,
             'version' => $version,
-            'passUrl' => $passUrl,
+            ...$urls,
             'kind' => $kind,
             'isCandidate' => $kind === InterviewParticipantKind::Candidate,
             'displayName' => $kind === InterviewParticipantKind::Candidate

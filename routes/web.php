@@ -17,6 +17,8 @@ use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InterviewPanelController;
 use App\Http\Controllers\InterviewResponseController;
+use App\Http\Controllers\InterviewNoteController;
+use App\Http\Controllers\InterviewRoomChatController;
 use App\Http\Controllers\InterviewRoomController;
 use App\Http\Controllers\JobApplicationController;
 use App\Http\Controllers\JobController;
@@ -175,6 +177,12 @@ Route::get('interviews/{interview}/room', [InterviewRoomController::class, 'cand
 Route::post('interviews/{interview}/room/pass', [InterviewRoomController::class, 'candidatePass'])
     ->whereNumber('interview')->middleware(['auth', 'verified', 'active.account', 'throttle:room-pass'])
     ->name('interviews.room.pass');
+Route::get('interviews/{interview}/room/chat', [InterviewRoomChatController::class, 'candidateIndex'])
+    ->whereNumber('interview')->middleware(['auth', 'verified', 'active.account', 'throttle:room-chat-read'])
+    ->name('interviews.room.chat.index');
+Route::post('interviews/{interview}/room/chat', [InterviewRoomChatController::class, 'candidateStore'])
+    ->whereNumber('interview')->middleware(['auth', 'verified', 'active.account', 'throttle:room-chat'])
+    ->name('interviews.room.chat.store');
 
 Route::middleware(['auth', 'verified', 'active.account', 'throttle:downloads'])->group(function () {
     Route::get('application-documents/{applicationDocument}/preview', ApplicationDocumentPreviewController::class)->name('application-documents.preview');
@@ -286,6 +294,14 @@ Route::middleware(['auth', 'verified', 'active.account', 'role:organization', 'o
         Route::get('interviews/{interview}/room', [InterviewRoomController::class, 'employer'])->name('interviews.room.show');
         Route::post('interviews/{interview}/room/pass', [InterviewRoomController::class, 'employerPass'])
             ->middleware('throttle:room-pass')->name('interviews.room.pass');
+        Route::get('interviews/{interview}/room/chat', [InterviewRoomChatController::class, 'employerIndex'])
+            ->middleware('throttle:room-chat-read')->name('interviews.room.chat.index');
+        Route::post('interviews/{interview}/room/chat', [InterviewRoomChatController::class, 'employerStore'])
+            ->middleware('throttle:room-chat')->name('interviews.room.chat.store');
+        Route::get('interviews/{interview}/notes', [InterviewNoteController::class, 'show'])
+            ->middleware('throttle:room-notes')->name('interviews.notes.show');
+        Route::put('interviews/{interview}/notes', [InterviewNoteController::class, 'update'])
+            ->middleware('throttle:room-notes')->name('interviews.notes.update');
         Route::middleware('throttle:candidate-email')->group(function () {
             Route::post('candidates/{applicationForm}/interviews', [OrganizationInterviewController::class, 'store'])->name('interviews.store');
             Route::post('candidates/{applicationForm}/interviews/preview', [OrganizationInterviewController::class, 'preview'])->name('interviews.preview');

@@ -5,10 +5,11 @@ use App\Enums\OrganizationPlan;
 use App\Enums\OrganizationRole;
 use App\Models\ActivityLog;
 use App\Models\Interview;
-use App\Models\InterviewParticipant;
 use App\Models\InterviewPanelist;
+use App\Models\InterviewParticipant;
 use App\Models\JobPostMember;
 use App\Models\User;
+use App\Services\VideoRoom\RoomGrant;
 use App\Services\VideoRoom\VideoRoomProvider;
 use App\Support\OrganizationContext;
 use Illuminate\Support\Facades\Mail;
@@ -54,7 +55,7 @@ function candidatePass(User $user, Interview $interview, ?int $version = null)
 }
 
 /** The last grant the fake video provider issued. */
-function lastGrant(): App\Services\VideoRoom\RoomGrant
+function lastGrant(): RoomGrant
 {
     return collect(app(VideoRoomProvider::class)->tokens)->last()['grant'];
 }

@@ -72,6 +72,15 @@ return [
             'user' => ['max' => 20, 'decay' => 1],        // 20 / minute per person (rejoins, reconnects)
         ],
 
+        'room_chat' => [
+            'user' => ['max' => 20, 'decay' => 1],        // 20 lines / minute per person
+            'read' => ['max' => 30, 'decay' => 1],        // history loads on join and reconnect
+        ],
+
+        'room_notes' => [
+            'user' => ['max' => 60, 'decay' => 1],        // autosave while typing
+        ],
+
         'application' => [
             'burst' => ['max' => 3, 'decay' => 1],       // 3 / minute per user
             'hourly' => ['max' => 10, 'decay' => 60],    // 10 / hour per user

@@ -3,7 +3,11 @@
 use App\Enums\CandidatePipelineStage;
 use App\Enums\InterviewPlatform;
 use App\Enums\OrganizationPlan;
+use App\Enums\OrganizationRole;
 use App\Models\ApplicationForm;
+use App\Models\CandidateMessage;
+use App\Models\Interview;
+use App\Models\JobPostMember;
 use App\Models\User;
 use App\Support\OrganizationContext;
 
@@ -46,4 +50,23 @@ function roomLinkIn(string $body): string
     expect(preg_match('~https?://[^\s"<]+/interviews/\d+/room\?[^\s"<]+~', $body, $match))->toBe(1);
 
     return html_entity_decode($match[0]);
+}
+
+/** A Pro room interview (10:00–11:00 Lagos, three days out), its people and the candidate's link. */
+function roomPage(): array
+{
+    [$owner, $applicant, $application] = roomPlatformApplication(OrganizationPlan::Pro);
+    test()->actingAs($owner)->post(route('organisations.interviews.store', $application), roomPlatformPayload())->assertSessionHasNoErrors();
+
+    return [$owner, $applicant, $application, Interview::withoutGlobalScopes()->sole(), roomLinkIn(CandidateMessage::withoutGlobalScopes()->sole()->rendered_body)];
+}
+
+function roomPageMember($application, OrganizationRole $role): User
+{
+    $user = addOrganizationMember($application->organization, $role)->user;
+    app(OrganizationContext::class)->runInOrganization($application->organization, fn () => JobPostMember::create([
+        'organization_id' => $application->organization_id, 'job_id' => $application->job_id, 'user_id' => $user->id,
+    ]));
+
+    return $user;
 }

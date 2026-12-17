@@ -12342,3 +12342,19 @@ a.nw-chip {
 @media (prefers-reduced-motion: reduce) {
     .nw-room-tile { transition: none; }
 }
+
+/* Interview room: chat and private notes (slice 7) */
+.nw-room-chat { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 8px; min-height: 0; }
+.nw-room-chat__log { display: grid; align-content: start; gap: 10px; margin: 0; padding: 0; list-style: none; max-height: 360px; overflow-y: auto; }
+.nw-room-chat__who { display: flex; gap: 8px; align-items: baseline; font-size: var(--nw-text-sm); }
+.nw-room-chat__who time { color: var(--room-muted); }
+.nw-room-chat__msg p { margin: 3px 0 0; padding: 7px 10px; border: 1px solid var(--room-line); border-radius: 10px; background: var(--room-bg); font-size: var(--nw-text-md); overflow-wrap: anywhere; white-space: pre-wrap; }
+.nw-room-chat__msg.is-mine p { background: #1b2c5e; }
+.nw-room-chat__form { display: flex; gap: 8px; }
+.nw-room-input { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--room-line); border-radius: 8px; background: var(--room-bg); color: var(--room-ink); font: var(--nw-text-md) var(--nw-body); }
+.nw-room-input:focus-visible { outline: 2px solid var(--nw-accent); outline-offset: 1px; }
+.nw-room-notes { min-height: 240px; resize: vertical; }
+.nw-room-pane .nw-room-error { color: #fda29b; }
+.nw-interview-notes { margin-top: 12px; }
+.nw-interview-notes summary { cursor: pointer; font-weight: 600; }
+.nw-interview-notes__body { white-space: pre-wrap; overflow-wrap: anywhere; }

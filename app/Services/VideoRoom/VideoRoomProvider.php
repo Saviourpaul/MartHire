@@ -20,6 +20,12 @@ interface VideoRoomProvider
     /** Disconnect everyone and delete the room. A room that is already gone is not an error. */
     public function closeRoom(string $room): void;
 
+    /**
+     * Send a reliable data message from the server to everyone in the room.
+     * Browsers cannot publish data themselves, so this is the only source.
+     */
+    public function sendData(string $room, string $data, string $topic): void;
+
     /** The wss:// URL browsers connect to. */
     public function serverUrl(): string;
 }

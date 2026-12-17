@@ -1,13 +1,9 @@
 <?php
 
-use App\Enums\CandidatePipelineStage;
 use App\Enums\InterviewPlatform;
 use App\Enums\OrganizationPlan;
-use App\Models\ApplicationForm;
 use App\Models\CandidateMessage;
 use App\Models\Interview;
-use App\Models\User;
-use App\Support\OrganizationContext;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 

@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Enums\InterviewParticipantKind;
 use App\Models\Interview;
 use App\Models\InterviewPanelist;
+use App\Models\InterviewParticipant;
+use App\Models\InterviewSession;
 use App\Models\User;
 use App\Support\OrganizationPermissions;
 
@@ -38,6 +40,30 @@ class InterviewRoomAccess
         return $this->permissions->can($user, 'manage_interviews', application: $application)
             ? InterviewParticipantKind::Moderator
             : null;
+    }
+
+    /**
+     * The person's place in the room that is open now (this interview version),
+     * if they have joined it and were not removed. Chat needs this, not just a
+     * right to join: only people actually in the room take part.
+     */
+    public function activeParticipant(User $user, Interview $interview): ?InterviewParticipant
+    {
+        $session = InterviewSession::withoutGlobalScopes()->where('interview_id', $interview->id)
+            ->where('interview_version', $interview->version)->open()->first();
+
+        return $session === null ? null : InterviewParticipant::withoutGlobalScopes()
+            ->where('session_id', $session->id)->where('user_id', $user->id)->whereNull('removed_at')->first();
+    }
+
+    /** The name everyone in the room sees: the candidate's application name, or the member's name. */
+    public function displayName(User $user, Interview $interview, InterviewParticipantKind $kind): string
+    {
+        return match ($kind) {
+            InterviewParticipantKind::Candidate => trim($interview->applicationForm->first_name.' '.$interview->applicationForm->last_name),
+            InterviewParticipantKind::Moderator => trim($user->first_name.' '.$user->last_name).' '.__('(moderator)'),
+            default => trim($user->first_name.' '.$user->last_name),
+        };
     }
 
     public function panelist(User $user, Interview $interview): ?InterviewPanelist

@@ -25,6 +25,8 @@ function startRoom(root) {
         kind: root.dataset.kind,
         name: root.dataset.displayName,
         endsAt: new Date(root.dataset.endsAt),
+        chatUrl: root.dataset.chatUrl,
+        notesUrl: root.dataset.notesUrl || null,
     };
     const isCandidate = config.kind === 'candidate';
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -239,6 +241,8 @@ function startRoom(root) {
         show($('[data-lobby]'), false);
         show($('[data-left]'), false);
         show($('[data-live]'));
+        loadChat();
+        loadNotes();
         for (const participant of room.remoteParticipants.values()) tileFor(participant);
         renderLocalTile();
         renderPeople();
@@ -374,7 +378,167 @@ function startRoom(root) {
     function openPanel(name) {
         $$('[data-panel-tab]').forEach((tab) => tab.setAttribute('aria-selected', String(tab.dataset.panelTab === name)));
         $$('[data-panel]').forEach((pane) => show(pane, pane.dataset.panel === name));
+        if (name === 'chat') setUnread(0);
     }
+
+    // ---------- chat ----------
+    // Laravel checks, saves and broadcasts every line; browsers cannot publish
+    // data. So only server-sent data (no participant) on our topic is chat, and
+    // every value is treated as untrusted text: never HTML.
+
+    const CHAT_TOPIC = 'marthire.chat';
+    const CHAT_MAX = 1000;
+    const shownMessages = new Set();
+    const myMessages = new Set();
+    let unread = 0;
+
+    function jsonRequest(url, method, body, keepalive = false) {
+        return fetch(url, {
+            method,
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
+            body: body === undefined ? undefined : JSON.stringify(body),
+            credentials: 'same-origin',
+            keepalive,
+        });
+    }
+
+    async function errorText(response, fallback) {
+        const body = await response.json().catch(() => ({}));
+        if (response.status === 422) return Object.values(body.errors || {})[0]?.[0] || fallback;
+        if (response.status === 429) return 'You are sending messages too quickly. Wait a moment.';
+        return body.message || fallback;
+    }
+
+    function isMessage(value) {
+        return value && typeof value.id === 'string' && typeof value.name === 'string' && typeof value.kind === 'string'
+            && typeof value.body === 'string' && typeof value.sent_at === 'string' && value.body.length <= CHAT_MAX;
+    }
+
+    function setUnread(count) {
+        unread = count;
+        const badge = $('[data-chat-unread]');
+        if (!badge) return;
+        $('[data-chat-unread-count]').textContent = String(count);
+        show(badge, count > 0);
+    }
+
+    function renderMessage(message, mine) {
+        if (!isMessage(message) || shownMessages.has(message.id)) return;
+        shownMessages.add(message.id);
+        const item = document.createElement('li');
+        item.className = 'nw-room-chat__msg' + (mine ? ' is-mine' : '');
+        const who = document.createElement('div');
+        who.className = 'nw-room-chat__who';
+        const name = document.createElement('b');
+        name.textContent = mine ? 'You' : message.name;
+        const time = document.createElement('time');
+        const sentAt = new Date(message.sent_at);
+        if (!Number.isNaN(sentAt.getTime())) {
+            time.dateTime = sentAt.toISOString();
+            time.textContent = sentAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+        who.append(name, time);
+        const text = document.createElement('p');
+        text.textContent = message.body;
+        item.append(who, text);
+        const log = $('[data-chat-log]');
+        log.append(item);
+        log.scrollTop = log.scrollHeight;
+        const chatOpen = $('[data-panel-tab="chat"]')?.getAttribute('aria-selected') === 'true';
+        if (!mine && !chatOpen) setUnread(unread + 1);
+    }
+
+    async function loadChat() {
+        const url = new URL(config.chatUrl, window.location.origin);
+        url.searchParams.set('version', String(config.version));
+        const response = await jsonRequest(url, 'GET').catch(() => null);
+        if (!response?.ok) return;
+        const body = await response.json().catch(() => ({}));
+        for (const message of body.messages || []) {
+            if (message.mine) myMessages.add(message.id);
+            renderMessage(message, message.mine === true);
+        }
+    }
+
+    $('[data-chat-form]')?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const input = $('[data-chat-input]');
+        const send = $('[data-chat-send]');
+        const body = input.value.trim();
+        if (!body || send.disabled) return;
+        if (body.length > CHAT_MAX) {
+            setError('[data-chat-error]', `Messages can be up to ${CHAT_MAX} characters.`);
+            return;
+        }
+        setError('[data-chat-error]', '');
+        send.disabled = true;
+        try {
+            const response = await jsonRequest(config.chatUrl, 'POST', { version: config.version, body });
+            if (!response.ok) {
+                setError('[data-chat-error]', await errorText(response, 'Your message was not sent. Try again.'));
+                return;
+            }
+            const { message } = await response.json();
+            myMessages.add(message.id);
+            renderMessage(message, true);
+            input.value = '';
+        } catch {
+            setError('[data-chat-error]', 'Your message was not sent. Check your connection and try again.');
+        } finally {
+            send.disabled = false;
+            input.focus();
+        }
+    });
+
+    // ---------- private notes (panel only) ----------
+
+    let notesLoaded = false;
+    let notesTimer = null;
+    let notesSaved = '';
+
+    async function loadNotes() {
+        if (!config.notesUrl || notesLoaded) return;
+        const response = await jsonRequest(config.notesUrl, 'GET').catch(() => null);
+        if (!response?.ok) {
+            // Never autosave over notes we could not read.
+            $('[data-notes-status]').textContent = 'Your notes could not be loaded. Reload the page before writing notes.';
+            return;
+        }
+        const { note } = await response.json().catch(() => ({}));
+        notesSaved = typeof note?.body === 'string' ? note.body : '';
+        $('[data-notes-input]').value = notesSaved;
+        notesLoaded = true;
+    }
+
+    // On page close the save must outlive the page; browsers cap such requests at 64 KB.
+    async function saveNotes(event) {
+        const closing = event?.type === 'pagehide';
+        clearTimeout(notesTimer);
+        const input = $('[data-notes-input]');
+        if (!config.notesUrl || !notesLoaded || input.value === notesSaved) return;
+        const body = input.value;
+        const status = $('[data-notes-status]');
+        status.textContent = 'Saving…';
+        try {
+            const response = await jsonRequest(config.notesUrl, 'PUT', { body }, closing && new Blob([body]).size < 60000);
+            if (!response.ok) {
+                status.textContent = await errorText(response, 'Your notes were not saved. Keep this page open and try again.');
+                return;
+            }
+            notesSaved = body;
+            status.textContent = 'Saved';
+        } catch {
+            status.textContent = 'Your notes were not saved. Check your connection.';
+        }
+    }
+
+    $('[data-notes-input]')?.addEventListener('input', () => {
+        clearTimeout(notesTimer);
+        $('[data-notes-status]').textContent = 'Not saved yet';
+        notesTimer = setTimeout(() => saveNotes(), 2000);
+    });
+    $('[data-notes-input]')?.addEventListener('blur', () => saveNotes());
+    window.addEventListener('pagehide', saveNotes);
 
     // Clock since joining, and a warning five minutes before the scheduled end.
     setInterval(() => {
@@ -428,7 +592,19 @@ function startRoom(root) {
             const speaking = new Set(speakers.map((participant) => participant.identity));
             $$('.nw-room-tile').forEach((tile) => tile.classList.toggle('is-speaking', !reducedMotion && speaking.has(tile.dataset.identity)));
         })
+        .on(RoomEvent.DataReceived, (payload, participant, _kind, topic, _encryption, participantIdentity) => {
+            // Only the server may send chat (browsers hold no publish-data right).
+            if (participant || participantIdentity || topic !== CHAT_TOPIC || payload.byteLength > 8192) return;
+            try {
+                const message = JSON.parse(new TextDecoder().decode(payload));
+                renderMessage(message, myMessages.has(message?.id));
+            } catch {
+                // Not a chat line we understand: ignore it.
+            }
+        })
+        .on(RoomEvent.Reconnected, () => loadChat())
         .on(RoomEvent.Disconnected, () => {
+            saveNotes();
             // A join that never connected is cleaned up quietly: the lobby shows the error.
             const wasInRoom = joinedAt !== null;
             joinedAt = null;
@@ -446,5 +622,7 @@ function startRoom(root) {
         });
 
     syncButtons();
+    // Loaded at page start, so notes work even if the video cannot connect.
+    loadNotes();
     window.addEventListener('beforeunload', () => { if (room.state !== ConnectionState.Disconnected) room.disconnect(); });
 }
