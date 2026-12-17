@@ -18,6 +18,8 @@ enum NotificationCategory: string
     case AdminDemoRequest = 'admin_demo_request';
     case ApplicantAccountStatus = 'applicant_account_status';
     case AccountSecurity = 'account_security';
+    case Billing = 'billing';
+    case AdminSubscription = 'admin_subscription';
 
     public function label(): string
     {
@@ -34,6 +36,8 @@ enum NotificationCategory: string
             self::AdminDemoRequest => 'Organization demo requests',
             self::ApplicantAccountStatus => 'Applicant account status',
             self::AccountSecurity => 'Account security updates',
+            self::Billing => 'Billing and subscription',
+            self::AdminSubscription => 'Organization subscriptions',
         };
     }
 
@@ -52,15 +56,17 @@ enum NotificationCategory: string
             self::AdminDemoRequest => 'New organization demo requests requiring administrative review.',
             self::ApplicantAccountStatus => 'Important changes to your Marthire account access.',
             self::AccountSecurity => 'Important changes to your account security settings.',
+            self::AdminSubscription => 'Organizations subscribing, changing plan, cancelling, failing a payment or returning to Free.',
+            self::Billing => 'Plan changes, cancellations and payment problems for your organization\'s subscription. Payment failures and the end of a subscription are always emailed.',
         };
     }
 
     /** @return list<self> */
     public static function forUser(User $user): array
     {
-        return $user->isAdmin() ? [self::AdminApplicantAccount, self::AdminDemoRequest]
+        return $user->isAdmin() ? [self::AdminApplicantAccount, self::AdminDemoRequest, self::AdminSubscription]
             : ($user->isApplicant() ? [self::ApplicationStatus]
-                : ($user->isOrganization() ? [self::NewApplication, self::InterviewResponse, self::CandidateEmailFailure, self::OrganizationModeration] : []));
+                : ($user->isOrganization() ? [self::NewApplication, self::InterviewResponse, self::CandidateEmailFailure, self::OrganizationModeration, self::Billing] : []));
     }
 
     public function membershipColumn(): string

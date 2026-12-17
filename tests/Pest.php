@@ -37,12 +37,14 @@ expect()->extend('toBeOne', function () {
 |--------------------------------------------------------------------------
 */
 
+use App\Enums\OrganizationPlan;
 use App\Enums\OrganizationMemberStatus;
 use App\Enums\OrganizationRole;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Models\Scopes\OrganizationScope;
 use App\Models\User;
+use App\Services\OrganizationOnboardingService;
 use App\Services\OrganizationProvisioner;
 use App\Support\OrganizationContext;
 use App\Support\RateLimiting\AbuseGuard;
@@ -52,10 +54,12 @@ use Illuminate\Support\Facades\RateLimiter as RateLimiterFacade;
 use Tests\Support\UnavailableCacheStore;
 
 /** @return array{0: Organization, 1: User} */
-function organizationWithOwner(): array
+/** Organizations start on Free (owner only); pass a plan when a test needs more seats or jobs. */
+function organizationWithOwner(OrganizationPlan $plan = OrganizationPlan::Free): array
 {
     $owner = User::factory()->organization()->create();
     $organization = app(OrganizationProvisioner::class)->ensureForEmployer($owner);
+    $organization->forceFill(['plan' => $plan])->save();
     $membership = OrganizationMember::withoutGlobalScope(OrganizationScope::class)->where('user_id', $owner->id)->firstOrFail();
     $membership->onboardingProgress()->firstOrFail()->forceFill([
         'current_step' => 'complete',
@@ -66,16 +70,36 @@ function organizationWithOwner(): array
     return [$organization, $owner];
 }
 
-function addOrganizationMember(Organization $organization, OrganizationRole $role, OrganizationMemberStatus $status = OrganizationMemberStatus::Active): OrganizationMember
+function addOrganizationMember(
+    Organization $organization,
+    OrganizationRole $role,
+    OrganizationMemberStatus $status = OrganizationMemberStatus::Active,
+    bool $completeOnboarding = true,
+): OrganizationMember
 {
     $user = User::factory()->organization()->create();
 
-    return app(OrganizationContext::class)->runInOrganization($organization, fn () => OrganizationMember::create([
+    $member = app(OrganizationContext::class)->runInOrganization($organization, fn () => OrganizationMember::create([
         'organization_id' => $organization->id,
         'user_id' => $user->id,
         'role' => $role,
         'status' => $status,
     ]));
+
+    // Every member completes role-specific onboarding before using the
+    // workspace; tests exercising other features start past that gate.
+    if (! $completeOnboarding) {
+        return $member;
+    }
+
+    $member->onboardingProgress()->create([
+        'current_step' => 'complete',
+        'completed_steps' => app(OrganizationOnboardingService::class)->stepsFor($member),
+        'skipped_steps' => [],
+        'completed_at' => now(),
+    ]);
+
+    return $member;
 }
 
 function useUnavailableRateLimitStore(): void

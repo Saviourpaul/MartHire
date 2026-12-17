@@ -22,3 +22,15 @@ test('it adds baseline browser security headers without replacing stricter respo
         ->toContain("default-src 'self'")
         ->toContain("frame-ancestors 'self'");
 });
+
+test('only the billing pages may send forms on to Polar checkout and portal', function () {
+    $billing = Request::create('/organisations/billing');
+    $billing->setRouteResolver(fn () => app('router')->getRoutes()->getByName('organisations.billing.show')->bind($billing));
+
+    $billingCsp = (new SecurityHeaders)->handle($billing, fn () => new Response)->headers->get('Content-Security-Policy');
+    $otherCsp = (new SecurityHeaders)->handle(Request::create('/'), fn () => new Response)->headers->get('Content-Security-Policy');
+
+    expect($billingCsp)->toContain("form-action 'self' https://polar.sh https://*.polar.sh")
+        ->and($otherCsp)->toContain("form-action 'self';")
+        ->and($otherCsp)->not->toContain('polar.sh');
+});

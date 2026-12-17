@@ -4,7 +4,6 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Config;
 use Symfony\Component\HttpFoundation\Response;
 
 class SecurityHeaders
@@ -54,7 +53,7 @@ class SecurityHeaders
             "connect-src 'self'".($isAdmin ? " https://*.pusher.com wss://*.pusher.com ws://localhost:8080 wss://localhost:8080" : " ws://localhost:8080 wss://localhost:8080"),
             "frame-src 'self'",
             "frame-ancestors 'self'",
-            "form-action 'self'",
+            "form-action 'self'".$this->billingFormTargets($request),
             "base-uri 'self'",
             "object-src 'none'",
         ];
@@ -71,6 +70,21 @@ class SecurityHeaders
         }
 
         return implode('; ', $directives);
-        
+
+    }
+
+    /**
+     * The billing page's Upgrade and Manage subscription forms post to Marthire, which then
+     * redirects to Polar's hosted checkout or customer portal. Browsers check form-action against
+     * that redirect too, so only the billing pages may send the form on to Polar.
+     */
+    private function billingFormTargets(Request $request): string
+    {
+        if (! $request->routeIs('organisations.billing.*')) {
+            return '';
+        }
+
+        // Covers polar.sh and its sandbox.polar.sh / hosted-checkout subdomains.
+        return ' https://polar.sh https://*.polar.sh';
     }
 }
