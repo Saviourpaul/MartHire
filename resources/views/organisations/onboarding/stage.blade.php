@@ -63,7 +63,7 @@
                 <div class="nw-field">
                     <label class="nw-label" for="onboarding-name">{{ __('Organization name') }} <span aria-hidden="true">*</span></label>
                     <input class="nw-input" id="onboarding-name" name="name" maxlength="255" required x-model="companyName" autocomplete="organization">
-                    <x-input-error :messages="$errors->get('name')" />
+                    <x-input-error for="onboarding-name" :messages="$errors->get('name')" />
                 </div>
 
                 <div class="nw-field nw-organization-image-upload">
@@ -108,7 +108,7 @@
                         <div class="nw-field">
                             <label class="nw-label" for="onboarding-industry">{{ __('Industry') }}</label>
                             <input class="nw-input" id="onboarding-industry" name="industry" maxlength="100" x-model="industry" placeholder="{{ __('e.g. Technology') }}">
-                            <x-input-error :messages="$errors->get('industry')" />
+                            <x-input-error for="onboarding-industry" :messages="$errors->get('industry')" />
                         </div>
                         <div class="nw-field">
                             <label class="nw-label" for="onboarding-size">{{ __('Organization size') }}</label>
@@ -120,12 +120,12 @@
                                     </option>
                                 @endforeach
                             </select>
-                            <x-input-error :messages="$errors->get('organization_size')" />
+                            <x-input-error for="onboarding-size" :messages="$errors->get('organization_size')" />
                         </div>
                         <div class="nw-field is-full">
                             <label class="nw-label" for="onboarding-about">{{ __('About your organization') }}</label>
                             <textarea class="nw-input" id="onboarding-about" name="about" rows="4" maxlength="2000" x-model="about"></textarea>
-                            <x-input-error :messages="$errors->get('about')" />
+                            <x-input-error for="onboarding-about" :messages="$errors->get('about')" />
                         </div>
                     </div>
                 </details>

@@ -1,5 +1,8 @@
 @component('mail::message')
-# {{ $subject }}
+{{-- Subject and body are written by organization users. Render them as
+     escaped HTML on single lines so the Markdown parser never sees them:
+     otherwise links, images (tracking pixels) and headings could be injected. --}}
+<h1>{{ $subject }}</h1>
 
 @if ($organizationName)
 <p class="greeting">{{ $organizationName }}</p>
@@ -7,7 +10,7 @@
 
 <div class="panel">
     <div class="panel-content">
-        {{ $body }}
+        {!! str_replace(["\r\n", "\n", "\r"], '', nl2br(e($body))) !!}
     </div>
 </div>
 

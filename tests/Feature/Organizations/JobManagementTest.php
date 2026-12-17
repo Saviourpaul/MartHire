@@ -410,6 +410,44 @@ test('a suspended job cannot be reopened by publishing an edit', function () {
     expect(Job::withoutGlobalScope(OrganizationScope::class)->find($job->id)->status)->toBe(JobStatus::Suspended);
 });
 
+test('an organization cannot close a job an administrator suspended', function () {
+    [$organization, $owner] = organizationWithOwner();
+    $job = createOrgJob($organization, $owner, ['title' => 'Moderated Role', 'status' => JobStatus::Suspended]);
+
+    $this->actingAs($owner)
+        ->from(route('organisations.jobs.show', $job))
+        ->post(route('organisations.jobs.close', $job), ['confirm_closure' => '1'])
+        ->assertSessionHasErrors(['confirm_closure' => 'This job has been suspended by an administrator and cannot be closed here.']);
+
+    expect(Job::withoutGlobalScope(OrganizationScope::class)->find($job->id)->status)->toBe(JobStatus::Suspended);
+});
+
+test('suspended jobs offer neither edit nor close actions to the organization', function () {
+    [$organization, $owner] = organizationWithOwner();
+    $job = createOrgJob($organization, $owner, ['title' => 'Moderated Role', 'status' => JobStatus::Suspended]);
+
+    $this->actingAs($owner)->get(route('organisations.jobs.show', $job))
+        ->assertOk()
+        ->assertDontSee(route('organisations.jobs.edit', $job), false)
+        ->assertDontSee(route('organisations.jobs.close', $job), false);
+    $this->actingAs($owner)->get(route('organisations.jobs.index'))
+        ->assertOk()
+        ->assertDontSee(route('organisations.jobs.edit', $job), false)
+        ->assertDontSee(route('organisations.jobs.close', $job), false);
+});
+
+test('the job detail page is titled by the job and offers its actions', function () {
+    [$organization, $owner] = organizationWithOwner();
+    $job = createOrgJob($organization, $owner, ['title' => 'Platform Engineer']);
+
+    $this->actingAs($owner)->get(route('organisations.jobs.show', $job))
+        ->assertOk()
+        ->assertSee('<h1 class="nw-heading">Platform Engineer</h1>', false)
+        ->assertDontSee('Job Details')
+        ->assertSee(route('organisations.jobs.edit', $job), false)
+        ->assertSee(route('organisations.jobs.close', $job), false);
+});
+
 test('organization users see a Jobs link in navigation', function () {
     [$organization, $owner] = organizationWithOwner();
 

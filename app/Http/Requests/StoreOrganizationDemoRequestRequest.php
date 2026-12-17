@@ -35,7 +35,8 @@ class StoreOrganizationDemoRequestRequest extends FormRequest
             'phone' => ['bail', 'required', 'string', 'max:80', new InternationalPhoneNumber($this->input('phone_country'))],
             'industry' => ['nullable', 'string', 'max:100', 'not_regex:/[\x00-\x1f\x7f]/'],
             'organization_size' => ['required', Rule::in(['1-10', '11-50', '51-200', '201-500', '501-1000', '1000+'])],
-            // Hidden honeypot ("Leave this field empty" in the form); people never fill it.
+            // Honeypot: the form hides this field and asks humans to leave it
+            // empty, so any value means an automated submission.
             'website' => ['prohibited'],
             ...$this->phonePartRules(),
             'organization_id' => ['prohibited'],

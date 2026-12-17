@@ -35,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(OrganizationContext::class);
+        $this->app->scoped(OrganizationPermissions::class);
         $this->app->scoped(JobCountryService::class);
         $this->app->scoped(CountryDisplayService::class);
         $this->app->scoped(PhoneNumberService::class);

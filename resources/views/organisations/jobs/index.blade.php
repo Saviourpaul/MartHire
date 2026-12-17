@@ -78,7 +78,7 @@
                                 <td class="nw-table__main">
                                     <div class="nw-table__role">
                                         <div>
-                                            <strong>{{ $job->title }}</strong>
+                                            <strong><a href="{{ route('organisations.jobs.show', $job) }}">{{ $job->title }}</a></strong>
                                             <small>{{ $job->company }}</small>
                                         </div>
                                     </div>
@@ -92,12 +92,14 @@
                                             <x-icon name="eye" /> {{ __('View') }}
                                         </a>
                                         @can('update', $job)
-                                            <a class="nw-row-actions__item" role="menuitem" href="{{ route('organisations.jobs.edit', $job) }}">
-                                                <x-icon name="pencil" /> {{ __('Edit') }}
-                                            </a>
+                                            @unless ($job->isSuspended())
+                                                <a class="nw-row-actions__item" role="menuitem" href="{{ route('organisations.jobs.edit', $job) }}">
+                                                    <x-icon name="pencil" /> {{ __('Edit') }}
+                                                </a>
+                                            @endunless
                                         @endcan
                                         @can('close', $job)
-                                            @unless ($job->isClosed())
+                                            @unless ($job->isClosed() || $job->isSuspended())
                                                 <form method="POST" action="{{ route('organisations.jobs.close', $job) }}" role="presentation" data-confirm="{{ __('Close this job to new applications? Existing applications will stay available.') }}" data-confirm-label="{{ __('Close job') }}" data-confirm-type="warning">
                                                     @csrf
                                                     <input type="hidden" name="confirm_closure" value="1">

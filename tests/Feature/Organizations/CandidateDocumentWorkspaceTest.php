@@ -60,6 +60,8 @@ test('candidate PDF previews remain private same-origin streams and record an ac
 });
 
 test('candidate JPEG and PNG files can be previewed inline', function (string $extension, string $content, string $mime) {
+    // Real uploads are stored with an extension derived from their bytes; the
+    // preview service rejects a stored extension that contradicts the content.
     extract(candidateDocumentWorkspace([
         'original_name' => 'certificate.'.$extension, 'mime_type' => $mime,
         'file_path' => 'application-documents/certificate.'.$extension,

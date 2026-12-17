@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\OrganizationMemberStatus;
 use App\Enums\OrganizationRole;
 use App\Models\Concerns\BelongsToOrganization;
+use App\Support\OrganizationPermissions;
 use Database\Factories\OrganizationMemberFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -20,6 +21,21 @@ class OrganizationMember extends Model
     protected $fillable = ['organization_id', 'user_id', 'role', 'status'];
 
     protected $attributes = ['role' => 'recruiter', 'status' => 'active'];
+
+    protected static function booted(): void
+    {
+        // OrganizationPermissions caches membership lookups for the current
+        // request; any change to a membership must invalidate that cache.
+        $flush = static function (): void {
+            if (app()->resolved(OrganizationPermissions::class)) {
+                app(OrganizationPermissions::class)->flushMemberships();
+            }
+        };
+
+        static::saved($flush);
+        static::deleted($flush);
+        static::restored($flush);
+    }
 
     protected function casts(): array
     {

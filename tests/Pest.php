@@ -102,6 +102,12 @@ function addOrganizationMember(
     return $member;
 }
 
+/** An organization account (its own new organization) that has finished onboarding. */
+function onboardedOrganizationUser(): User
+{
+    return organizationWithOwner()[1];
+}
+
 function useUnavailableRateLimitStore(): void
 {
     app('cache')->extend('unavailable', function ($app, array $config) {

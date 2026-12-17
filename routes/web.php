@@ -238,7 +238,7 @@ Route::middleware(['auth', 'verified', 'active.account', 'role:admin'])->prefix(
     Route::post('users/{user}/password-reset', [UserManagementController::class, 'sendPasswordReset'])->name('users.password-reset');
 });
 
-Route::middleware(['auth', 'verified', 'role:organization', 'organization.onboarding.complete'])->prefix('organisations')->name('organisations.')->group(function () {
+Route::middleware(['auth', 'verified', 'active.account', 'role:organization', 'organization.onboarding.complete'])->prefix('organisations')->name('organisations.')->group(function () {
     Route::middleware('active.account')->prefix('onboarding')->name('onboarding.')->group(function () {
         Route::get('/', [OrganizationOnboardingController::class, 'show'])->name('show');
         Route::post('welcome', [OrganizationOnboardingController::class, 'saveWelcome'])->name('welcome');
@@ -315,7 +315,7 @@ Route::middleware(['auth', 'verified', 'active.account', 'role:applicant'])->pre
         ->whereIn('step', ApplicantOnboardingController::STEPS)->name('show');
 });
 
-Route::middleware(['auth', 'verified', 'role:applicant'])->prefix('client')->name('client.')->group(function () {
+Route::middleware(['auth', 'verified', 'active.account', 'role:applicant'])->prefix('client')->name('client.')->group(function () {
     Route::get('dashboard', [ClientDashboardController::class, 'index'])->name('dashboard');
     Route::get('applications/{applicationForm}', [JobApplicationController::class, 'show'])
         ->middleware('active.account')->name('applications.show');
@@ -345,7 +345,7 @@ Route::middleware(['auth', 'organization.onboarding.complete'])->group(function 
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->middleware('throttle:6,1')->name('profile.destroy');
     // Google-only accounts have no password; sensitive actions are confirmed by an emailed code.
     Route::post('/security-challenges', [SecurityChallengeController::class, 'store'])
         ->middleware(['verified', 'active.account'])->name('security-challenges.store');

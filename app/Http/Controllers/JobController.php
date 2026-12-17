@@ -212,9 +212,9 @@ class JobController extends Controller
             $data['identity_requirement_reason'] = null;
         }
         $data['description'] = app(JobDescription::class)->toHtml($data['description']);
-        if ($request->hasFile('logo')) {
-            unset($data['logo']);
-        }
+        // Logo changes are applied explicitly below from the uploaded file or
+        // remove_logo; never from a request-supplied path.
+        unset($data['logo']);
 
         $removeLogo = $request->boolean('remove_logo') && ! $request->hasFile('logo');
 
@@ -251,8 +251,6 @@ class JobController extends Controller
                 } elseif ($removeLogo) {
                     $oldLogoPath = $previousLogoPath;
                     $currentJob->logo = null;
-                } elseif ($currentJob->isDirty('logo')) {
-                    $oldLogoPath = $previousLogoPath;
                 }
                 $currentJob->save();
                 if ($screeningQuestionsSubmitted) {
@@ -293,11 +291,17 @@ class JobController extends Controller
 
     public function close(CloseJobRequest $request, Job $job, WorkspaceUpdateBroadcaster $workspaceUpdates): RedirectResponse|JsonResponse
     {
-        $updated = Job::query()->whereKey($job->id)->where('status', '<>', JobStatus::Closed->value)
+        // A suspended job is under admin moderation: the organization must not
+        // be able to overwrite that state by closing it.
+        $updated = Job::query()->whereKey($job->id)
+            ->whereNotIn('status', [JobStatus::Closed->value, JobStatus::Suspended->value])
             ->update(['status' => JobStatus::Closed]);
 
         if ($updated === 0) {
-            throw ValidationException::withMessages(['confirm_closure' => 'This job is already closed.']);
+            $suspended = Job::query()->whereKey($job->id)->where('status', JobStatus::Suspended->value)->exists();
+            throw ValidationException::withMessages(['confirm_closure' => $suspended
+                ? 'This job has been suspended by an administrator and cannot be closed here.'
+                : 'This job is already closed.']);
         }
         $workspaceUpdates->admins(['jobs']);
 

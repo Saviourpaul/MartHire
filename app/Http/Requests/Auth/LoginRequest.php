@@ -59,6 +59,19 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        // New accounts stay Pending only until their email is verified, so they
+        // must still be able to sign in to finish verification. A verified
+        // account that is Pending has been placed on hold by an administrator.
+        $user = $this->user();
+        if ($user && $user->hasVerifiedEmail() && ! $user->isActive()) {
+            Auth::logout();
+            $this->hitRateLimiter();
+
+            throw ValidationException::withMessages([
+                'email' => 'Your account is pending review. Please contact support.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

@@ -14,7 +14,7 @@
         <div>
             <x-input-label for="response" :value="__('Additional details')" />
             <textarea id="response" name="response" class="nw-input" rows="6" maxlength="4000" required>{{ old('response') }}</textarea>
-            <x-input-error :messages="$errors->get('response')" />
+            <x-input-error for="response" :messages="$errors->get('response')" />
         </div>
         <button class="nw-button nw-button--primary" type="submit">{{ __('Send details') }}</button>
     </form>

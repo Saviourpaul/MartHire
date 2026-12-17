@@ -31,6 +31,12 @@ class SecurityHeaders
             }
         }
 
+        // Only over HTTPS, so local HTTP development is unaffected. No
+        // includeSubDomains: other subdomains may not be served over HTTPS.
+        if ($request->isSecure() && ! $response->headers->has('Strict-Transport-Security')) {
+            $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
+        }
+
         return $response;
     }
 

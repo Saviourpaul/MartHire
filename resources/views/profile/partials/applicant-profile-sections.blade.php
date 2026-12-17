@@ -1,6 +1,38 @@
-
-
-
+<section id="resume" class="nw-panel nw-profile-card">
+    <header class="nw-panel-heading">
+        <span class="nw-eyebrow">{{ __('Your résumé') }}</span>
+        <h2>{{ __('Resume') }}</h2>
+        <p>{{ __('Upload a résumé to keep it with your profile.') }}</p>
+    </header>
+    @if ($applicantProfile->resume_path)
+        <div class="nw-profile-file">
+            <span class="nw-profile-file__icon" aria-hidden="true">PDF</span>
+            <div><strong>{{ $applicantProfile->resume_original_name }}</strong><small>{{ $applicantProfile->resume_size ? number_format($applicantProfile->resume_size / 1024).' KB' : '' }}</small></div>
+            <a class="nw-link" href="{{ route('profile.resume.download') }}">{{ __('Download') }}</a>
+        </div>
+    @endif
+    <form method="POST" action="{{ route('profile.resume.store') }}" enctype="multipart/form-data" class="nw-profile-upload" x-data="resumeAutofill({ success: @js(__('We filled fields we could recognize. Review and save each section.')), noMatches: @js(__('The résumé was read, but no profile fields could be matched. You can still complete your profile manually.')) })"
+          x-on:dragover.prevent="dragging = true" x-on:dragleave.prevent="dragging = false"
+          x-on:drop.prevent="dragging = false; $refs.resume.files = $event.dataTransfer.files; $nextTick(() => extract($refs.resume))">
+        @csrf
+        <label class="nw-profile-upload__drop" x-bind:class="{ 'is-dragging': dragging }" for="resume_file">
+            <span class="nw-profile-upload__symbol" aria-hidden="true">↑</span>
+            <span>{{ __('Drop your résumé or') }} <strong>{{ __('browse') }}</strong> {{ __('to autofill your profile') }}</span>
+            <small>{{ __('DOC, DOCX, TXT, RTF, or PDF · up to 10 MB') }}</small>
+            <span class="nw-profile-upload__filename" x-show="fileName" x-text="fileName" x-cloak></span>
+        </label>
+        <input x-ref="resume" id="resume_file" class="nw-sr-only" name="resume" type="file" accept=".doc,.docx,.txt,.rtf,.pdf" required x-on:change="extract($event.target)">
+        <p class="nw-hint" role="status" aria-live="polite" x-show="extracting || message" x-text="extracting ? @js(__('Reading résumé in your browser…')) : message" x-cloak></p>
+        @error('resume') <p class="nw-field__error" role="alert">{{ $message }}</p> @enderror
+        <div class="nw-settings-form__actions"><button class="nw-button nw-button--primary" type="submit">{{ $applicantProfile->resume_path ? __('Replace résumé') : __('Upload résumé') }}</button></div>
+    </form>
+    @if ($applicantProfile->resume_path)
+        <form method="POST" action="{{ route('profile.resume.destroy') }}" class="nw-profile-remove-form">
+            @csrf @method('DELETE')
+            <button type="submit" class="nw-link nw-link--danger">{{ __('Remove résumé') }}</button>
+        </form>
+    @endif
+</section>
 
 <section id="contact-information" class="nw-panel nw-profile-card">
     @include('profile.partials.update-profile-information-form')

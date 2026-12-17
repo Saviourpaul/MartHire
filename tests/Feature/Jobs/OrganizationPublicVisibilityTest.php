@@ -396,3 +396,38 @@ test('absent or missing job logos keep company initials without a broken default
         ->assertDontSee('nw-monogram__image', false)
         ->assertDontSee('assets/images/brands/company-logo-1.png', false);
 });
+
+test('a job logo cannot be pointed at another file on the public disk', function (string $method) {
+    Storage::fake('public');
+    [$organization, $owner] = organizationWithOwner();
+    Storage::disk('public')->put('platform-branding/logo.png', file_get_contents(base_path('tests/Fixtures/applications/profile.png')));
+    $job = publicVisibilityCreateJob($organization, $owner);
+    $payload = publicVisibilityJobPayload(['logo' => 'platform-branding/logo.png']);
+
+    $response = $method === 'store'
+        ? $this->actingAs($owner)->post(route('organisations.jobs.store'), $payload)
+        : $this->actingAs($owner)->patch(route('organisations.jobs.update', $job), $payload);
+
+    $response->assertSessionHasErrors('logo');
+    expect($job->fresh()->logo)->toBeNull();
+
+    // Removing the job's logo or deleting the job must never reach the foreign file.
+    $this->actingAs($owner)->patch(route('organisations.jobs.update', $job), publicVisibilityJobPayload(['remove_logo' => '1']));
+    $this->actingAs($owner)->delete(route('organisations.jobs.destroy', $job));
+    Storage::disk('public')->assertExists('platform-branding/logo.png');
+})->with(['store', 'update']);
+
+test('editing a job without a new upload keeps its current logo', function () {
+    Storage::fake('public');
+    [$organization, $owner] = organizationWithOwner();
+    Storage::disk('public')->put('job-logos/current.png', file_get_contents(base_path('tests/Fixtures/applications/profile.png')));
+    $job = publicVisibilityCreateJob($organization, $owner, ['logo' => 'job-logos/current.png']);
+
+    $this->actingAs($owner)
+        ->patch(route('organisations.jobs.update', $job), publicVisibilityJobPayload(['title' => 'Renamed Role']))
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect($job->fresh())->title->toBe('Renamed Role')->logo->toBe('job-logos/current.png');
+    Storage::disk('public')->assertExists('job-logos/current.png');
+});
