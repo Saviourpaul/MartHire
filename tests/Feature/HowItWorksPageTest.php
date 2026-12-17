@@ -14,7 +14,8 @@ test('how it works is public and links the real recruitment journey to working d
         expect($html)->toContain('id="'.$id.'"');
     }
     expect(substr_count($html, 'class="nw-how-feature__visual"'))->toBe(3)
-        ->and(substr_count($html, 'class="nw-how-step__image"'))->toBe(3);
+        ->and(substr_count($html, 'class="nw-shot__image"'))->toBe(8)
+        ->and(substr_count($html, 'Shown with sample data.'))->toBe(7);
 });
 
 test('public navigation and metadata use Marthire and expose how it works', function () {
@@ -25,14 +26,21 @@ test('public navigation and metadata use Marthire and expose how it works', func
     }
 });
 
-test('every how it works illustration is served from the local Marthire assets', function () {
+test('every how it works screenshot is served from the local Marthire assets in every size', function () {
     $html = $this->get(route('how-it-works'))->assertOk()->getContent();
-    preg_match_all('/<img[^>]+src="([^"]*\/asset\/marthire\/how-it-works\/([^"]+))"/', $html, $images);
-    expect($images[2])->toHaveCount(6);
-    foreach ($images[2] as $filename) {
-        $path = public_path('asset/marthire/how-it-works/'.$filename);
-        expect(is_file($path))->toBeTrue();
-        $size = getimagesize($path);
-        expect($size[2])->toBe(IMAGETYPE_PNG);
+    preg_match_all('/<img[^>]+class="nw-shot__image"[^>]*>/', $html, $images);
+    expect($images[0])->toHaveCount(8);
+
+    foreach ($images[0] as $tag) {
+        preg_match('/srcset="([^"]+)"/', $tag, $srcset);
+        $candidates = array_map(fn (string $candidate) => strtok(trim($candidate), ' '), explode(',', html_entity_decode($srcset[1])));
+        expect($candidates)->toHaveCount(2);
+
+        foreach ($candidates as $url) {
+            expect($url)->toContain('/asset/marthire/how-it-works/app/');
+            $path = public_path('asset/marthire/how-it-works/app/'.basename(parse_url($url, PHP_URL_PATH)));
+            expect(is_file($path))->toBeTrue();
+            expect(getimagesize($path)[2])->toBe(IMAGETYPE_WEBP);
+        }
     }
 });

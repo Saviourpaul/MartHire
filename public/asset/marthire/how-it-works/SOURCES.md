@@ -1,22 +1,34 @@
-# How It Works reference assets
+# How It Works assets
 
-Retrieved 31 October 2026 from the user-requested [Marthire How It Works reference page](https://marthire.sovereignrefinery.com/how-it-works).
+## Product screenshots (`app/`)
 
-These are the original PNG files used by that page, stored locally so the application does not depend on the reference server at runtime. Their PNG signatures and image dimensions were checked after download. No generated artwork is included.
+The screenshots on the How It Works page are real captures of the Marthire application, taken with sample data. They show no real customer, candidate or account records.
 
-| Local file | Reference placement | Dimensions | Exact source |
+- **Data:** a fictional workspace created by `database/seeders/MarketingShowcaseSeeder.php`. It includes Harbourline Logistics, Savanna Health Partners and their applicants. Seed it only into a throwaway database, never into a shared or production one.
+- **Capture:** `scripts/capture-showcase-screenshots.cjs` signs in as the seeded accounts and captures each screen. It uses Playwright with Chrome, light theme, a 1280 × 800 viewport (390 × 844 for the phone view) and device pixel ratio 2. Each image is saved as WebP at two widths. The setup steps are in the script's header comment.
+- **On the page:** `resources/views/components/app-screenshot.blade.php` renders each image inside a browser or phone frame with a responsive `srcset`. Every caption notes that the screen is shown with sample data.
+
+| Files | Screen |
+| --- | --- |
+| `job-setup-{800,1600}.webp` | Organisation job creation form |
+| `candidates-{800,1600}.webp` | Candidate list across jobs |
+| `candidate-review-{800,1600}.webp` | Candidate review with hiring progress |
+| `dashboard-{800,1600}.webp` | Organisation dashboard |
+| `seeker-dashboard-{390,780}.webp` | Job seeker dashboard (phone) |
+| `shortlist-{800,1600}.webp` | Candidates filtered to the shortlisted stage |
+| `interview-schedule-{800,1600}.webp` | Interview scheduling form |
+| `hire-confirmed-{800,1600}.webp` | Candidate marked as hired |
+
+Recapture the screenshots whenever those screens change, so the page keeps showing the current product.
+
+## Decorative backgrounds
+
+These were retrieved on 31 October 2026 from the [Marthire How It Works reference page](https://marthire.sovereignrefinery.com/how-it-works). They are stored locally so the page does not depend on the reference server.
+
+| Local file | Placement | Dimensions | Source |
 | --- | --- | --- | --- |
-| `how-it-works-img-1.png` | Structured workflow feature | 875 × 533 | https://marthire.sovereignrefinery.com/assets/images/how-it-works-img-1.png |
-| `how-it-works-img-2.png` | Centralized applications feature | 874 × 526 | https://marthire.sovereignrefinery.com/assets/images/how-it-works-img-2.png |
-| `how-it-works-img-3.png` | Candidate progression feature | 862 × 526 | https://marthire.sovereignrefinery.com/assets/images/how-it-works-img-3.png |
-| `process-img-1.png` | Receive and organize applications | 400 × 270 | https://marthire.sovereignrefinery.com/assets/images/process-img-1.png |
-| `process-img-2.png` | Screen and shortlist | 400 × 270 | https://marthire.sovereignrefinery.com/assets/images/process-img-2.png |
-| `process-img-3.png` | Coordinate interviews and decisions | 400 × 270 | https://marthire.sovereignrefinery.com/assets/images/process-img-3.png |
-| `process-img-4.png` | Manage offers and close-out | 400 × 270 | https://marthire.sovereignrefinery.com/assets/images/process-img-4.png |
-| `banner.png` | Decorative hero background | 1920 × 1102 | https://marthire.sovereignrefinery.com/assets/images/banner.png |
-| `common-bg.png` | Decorative hiring-process background | 1504 × 1104 | https://marthire.sovereignrefinery.com/assets/images/common-bg.png |
-| `cta-bg.png` | Decorative call-to-action background | 1600 × 584 | https://marthire.sovereignrefinery.com/assets/images/cta-bg.png |
+| `banner.png` | Hero background | 1920 × 1102 | https://marthire.sovereignrefinery.com/assets/images/banner.png |
+| `common-bg.png` | Hiring-process background | 1504 × 1104 | https://marthire.sovereignrefinery.com/assets/images/common-bg.png |
+| `cta-bg.png` | Call-to-action background | 1600 × 584 | https://marthire.sovereignrefinery.com/assets/images/cta-bg.png |
 
-The source page presents the product images as illustrations of recruitment workflows. They should not be described as real candidate records, customer accounts, financial results, or evidence of platform activity. The reference site does not declare a separate asset license; these files were retrieved for the requested reconstruction of that same platform's public page.
-
-The 2.4 MB optional grain overlay was reviewed but is not included; the other original backgrounds provide the reference treatment without that download.
+The illustration PNGs that the page used before (`how-it-works-img-*.png`, `process-img-*.png`) were replaced by the screenshots above and removed.

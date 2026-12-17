@@ -13,14 +13,14 @@
 @endphp
 
 <x-layout title="Recruitment Management Platform"
-    description="MartHire helps organizations keep job vacancies, applications, applicant records, and candidate progression in one structured recruitment workspace.">
+    description="Marthire helps organizations keep job vacancies, applications, applicant records, and candidate progression in one structured recruitment workspace.">
     <div x-data="jobBoard(@js($jobIndex), 6)">
         <section class="nw-hero" aria-labelledby="home-heading">
             <div class="nw-container nw-hero__grid">
                 <div class="nw-hero__copy">
-                    <h1 id="home-heading">One platform to manage<br><em><span class="nw-hero__recruitment">Recruitment</span> across African
+                    <h1 id="home-heading">One platform to manage<br><em><span class="nw-hero__recruitment">recruitment</span> across African
                             businesses,</em><br>and international organizations.</h1>
-                    <p class="nw-copy">MartHire helps organizations keep job vacancies, applications, applicant records,
+                    <p class="nw-copy">Marthire helps organizations keep job vacancies, applications, applicant records,
                         and candidate progression in one structured recruitment workspace.</p>
                     <a href="{{ route('how-it-works') }}" class="nw-link">See how it works <x-icon
                             name="arrow-right" /></a>
@@ -120,7 +120,7 @@
                     <div>
                         <h2 id="jobs-heading" class="nw-heading">Recruitment without the<br><em>manual chase</em></h2>
                     </div>
-                    <p>MartHire brings candidates, recruitment stages, and hiring activity into one organized
+                    <p>Marthire brings candidates, recruitment stages, and hiring activity into one organized
                         workflow—so your team can spend less time chasing updates across spreadsheets and emails.</p>
                 </div>
 
@@ -220,7 +220,7 @@
                 </div>
                 <p>Bring vacancies, applications, documents, and decisions into one organized recruitment process.</p>
             </div>
-            <div class="nw-audience-switch" role="tablist" aria-label="Explore MartHire">
+            <div class="nw-audience-switch" role="tablist" aria-label="Explore Marthire">
                 <button id="for-organizations" x-ref="organizationsTab" role="tab" aria-controls="organizations-panel"
                     :aria-selected="(audience === 'organizations').toString()"
                     :tabindex="audience === 'organizations' ? 0 : -1" @click="select('organizations')"
@@ -305,12 +305,12 @@
             </div>
             <div class="nw-feature-grid">
                 <article class="nw-feature"><span class="nw-feature__number">01</span>
-                    <h3>What does MartHire help organizations manage?</h3>
-                    <p>MartHire centralizes vacancies, applications, candidate records, screening, shortlisting,
+                    <h3>What does Marthire help organizations manage?</h3>
+                    <p>Marthire centralizes vacancies, applications, candidate records, screening, shortlisting,
                         interviews, and hiring administration in one workflow.</p>
                 </article>
                 <article class="nw-feature"><span class="nw-feature__number">02</span>
-                    <h3>How does MartHire reduce manual recruitment work?</h3>
+                    <h3>How does Marthire reduce manual recruitment work?</h3>
                     <p>By replacing scattered spreadsheets, emails, and disconnected tools with a shared workspace that
                         keeps recruitment activity and candidate statuses together.</p>
                 </article>
@@ -329,7 +329,7 @@
                 height="1200" loading="lazy" decoding="async" alt="Two professionals reviewing work together in a Lagos office">
             <div>
                 <h2 id="people-heading" class="nw-heading">Recruitment management<br><em>made for organizations</em></h2>
-                <p class="nw-copy">MartHire supports structured recruitment for organizations that need clear applicant
+                <p class="nw-copy">Marthire supports structured recruitment for organizations that need clear applicant
                     records, consistent candidate progression, and accountable administration.</p><a class="nw-link"
                     href="{{ url('/About') }}">About us <x-icon name="arrow-right" /></a>
             </div>
@@ -339,8 +339,8 @@
     <aside class="nw-resources" aria-labelledby="resources-heading">
         <div class="nw-container">
             <div class="nw-resources__heading">
-                <h2 id="resources-heading" class="nw-eyebrow">How can our organization access MartHire?</h2>
-                <p>Contact MartHire to discuss platform access for your organization. Applicants can create an account
+                <h2 id="resources-heading" class="nw-eyebrow">How can our organization access Marthire?</h2>
+                <p>Contact Marthire to discuss platform access for your organization. Applicants can create an account
                     and browse available opportunities.</p>
             </div>
             <div class="nw-resource-grid">

@@ -13,7 +13,6 @@ return [
     |
     */
     'directories' => [
-        'profile-images',
         'job-logos',
         'organization-branding',
         'platform-branding',
