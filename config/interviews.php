@@ -4,6 +4,26 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Marthire Interview Room
+    |--------------------------------------------------------------------------
+    |
+    | Nobody gets into the room outside the join window: from join_early_minutes
+    | before the start to join_late_minutes after the end. The candidate's
+    | signed link expires when the window closes.
+    |
+    */
+
+    'room' => [
+        'join_early_minutes' => (int) env('INTERVIEW_ROOM_JOIN_EARLY_MINUTES', 15),
+        'join_late_minutes' => (int) env('INTERVIEW_ROOM_JOIN_LATE_MINUTES', 30),
+        // Seconds an empty room stays open before the video service closes it.
+        'empty_timeout' => (int) env('INTERVIEW_ROOM_EMPTY_TIMEOUT', 600),
+        // livekit, or fake for tests and local work without LiveKit keys.
+        'driver' => env('INTERVIEW_ROOM_DRIVER', 'livekit'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Default system interview email templates
     |--------------------------------------------------------------------------
     |

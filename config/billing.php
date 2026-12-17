@@ -24,6 +24,9 @@ return [
                 'open_jobs' => 2,
                 'applicants_per_job_month' => 25,
             ],
+            'features' => [
+                'interview_room' => false,
+            ],
             'products' => [],
         ],
         'starter' => [
@@ -32,6 +35,10 @@ return [
                 'members' => 3,
                 'open_jobs' => 5,
                 'applicants_per_job_month' => 250,
+            ],
+            // The built-in interview room is on Starter and Pro (decided 17 Dec 2026).
+            'features' => [
+                'interview_room' => true,
             ],
             // Used only for the estimate shown before a plan change; Polar's price is what is charged.
             'prices' => [
@@ -49,6 +56,9 @@ return [
                 'members' => null,
                 'open_jobs' => null,
                 'applicants_per_job_month' => null,
+            ],
+            'features' => [
+                'interview_room' => true,
             ],
             'prices' => [
                 'monthly' => (int) env('BILLING_PRICE_PRO_MONTHLY', 12900),

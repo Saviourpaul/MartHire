@@ -11632,6 +11632,36 @@ a.nw-chip {
     white-space: pre-wrap;
 }
 
+/* Marthire Interview Room: the named panel on a room interview. */
+.nw-review-panel {
+    border-top: 1px solid var(--nw-line);
+    margin-top: 16px;
+    padding-top: 16px;
+}
+
+.nw-review-panel h4 {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.nw-review-panel ul {
+    display: grid;
+    gap: 8px;
+    margin: 12px 0;
+}
+
+.nw-review-panel li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+}
+
+.nw-inline-form {
+    display: inline;
+}
+
 .nw-review-delivery+.nw-review-delivery {
     border-top: 1px solid var(--nw-line);
     margin-top: 14px;

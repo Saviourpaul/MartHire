@@ -60,6 +60,17 @@ class InterviewTemplateRenderer
         }
     }
 
+    /** The pasted meeting link, or the candidate's signed room link for the built-in room. */
+    private function meetingLink(Interview $interview): string
+    {
+        if (! $interview->usesBuiltInRoom()) {
+            return $interview->meeting_link ?? '';
+        }
+
+        // An unsaved preview has no room yet; the real invitation carries the signed link.
+        return $interview->exists ? $interview->roomLink() : __('[Your private Marthire interview room link]');
+    }
+
     /** @return array{subject: string, body: string} */
     public function render(Interview $interview, InterviewTemplateType $type, ?string $subject = null, ?string $body = null): array
     {
@@ -80,11 +91,12 @@ class InterviewTemplateRenderer
         if ($type !== InterviewTemplateType::InterviewCancel) {
             $required = $interview->mode === InterviewMode::Online ? 'meeting_link' : 'address';
 
-            if (blank($interview->{$required}) || ! $this->containsPlaceholder($body, $required)) {
+            // The built-in room's link is generated here, so there is no stored link to check.
+            if ((! $interview->usesBuiltInRoom() && blank($interview->{$required})) || ! $this->containsPlaceholder($body, $required)) {
                 throw ValidationException::withMessages(['body' => 'Include the interview '.$required.' and its placeholder.']);
             }
 
-            if ($required === 'meeting_link' && (! filter_var($interview->meeting_link, FILTER_VALIDATE_URL)
+            if ($required === 'meeting_link' && ! $interview->usesBuiltInRoom() && (! filter_var($interview->meeting_link, FILTER_VALIDATE_URL)
                 || ! in_array(strtolower((string) parse_url($interview->meeting_link, PHP_URL_SCHEME)), ['http', 'https'], true))) {
                 throw ValidationException::withMessages(['meeting_link' => 'Use a valid HTTP or HTTPS meeting link.']);
             }
@@ -103,7 +115,7 @@ class InterviewTemplateRenderer
             'job_title' => $application->job->title, 'organization_name' => $interview->organization->name,
             'interview_date' => $start->format('l, F j, Y'), 'interview_time' => $start->format('g:i A').' - '.$end->format('g:i A'),
             'timezone' => $interview->timezone, 'venue_name' => $interview->venue_name ?? '', 'address' => $interview->address ?? '',
-            'meeting_link' => $interview->meeting_link ?? '', 'contact_name' => $interview->contact_name ?? '',
+            'meeting_link' => $this->meetingLink($interview), 'contact_name' => $interview->contact_name ?? '',
             'contact_phone' => $interview->contact_phone ?? '', 'instructions' => $instructions,
         ];
         $replace = static fn (string $content): string => preg_replace_callback(self::TOKEN_PATTERN, static fn (array $match): string => $values[$match[1]], $content);

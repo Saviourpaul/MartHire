@@ -15,7 +15,9 @@ use App\Http\Controllers\CandidateJobPreferenceController;
 use App\Http\Controllers\SecurityChallengeController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\InterviewPanelController;
 use App\Http\Controllers\InterviewResponseController;
+use App\Http\Controllers\InterviewRoomController;
 use App\Http\Controllers\JobApplicationController;
 use App\Http\Controllers\JobController;
 use App\Http\Controllers\JobTeamController;
@@ -44,6 +46,7 @@ use App\Models\ApplicationDocument;
 use App\Models\ApplicationForm;
 use App\Models\CandidateMessage;
 use App\Models\Interview;
+use App\Models\InterviewPanelist;
 use App\Models\Job;
 use App\Models\OrganizationMember;
 use App\Models\Scopes\OrganizationScope;
@@ -70,6 +73,7 @@ Route::bind('applicationForm', function (string $value): ApplicationForm {
 // Bind private resources before organization middleware, then authorize them in
 // the existing document/interview policies after the context is initialized.
 Route::bind('applicationDocument', fn (string $value) => ApplicationDocument::withoutGlobalScope(OrganizationScope::class)->findOrFail($value));
+Route::bind('interviewPanelist', fn (string $value) => InterviewPanelist::withoutGlobalScope(OrganizationScope::class)->findOrFail($value));
 Route::bind('candidateMessage', fn (string $value) => CandidateMessage::withoutGlobalScope(OrganizationScope::class)->findOrFail($value));
 Route::bind('interview', fn (string $value, RoutingRoute $route) => str_starts_with($route->getName() ?? '', 'interviews.response')
     ? (int) $value
@@ -163,6 +167,11 @@ Route::middleware(['signed', 'throttle:30,1'])->group(function () {
     Route::post('interviews/{interview}/{response}', [InterviewResponseController::class, 'store'])
         ->whereNumber('interview')->where('response', 'confirmed|declined')->name('interviews.response.store');
 });
+
+// Marthire Interview Room: the invitation's signed, versioned link. It does not log anyone in.
+Route::get('interviews/{interview}/room', [InterviewRoomController::class, 'candidate'])
+    ->whereNumber('interview')->middleware(['signed', 'auth', 'verified', 'active.account', 'throttle:30,1'])
+    ->name('interviews.room.show');
 
 Route::middleware(['auth', 'verified', 'active.account', 'throttle:downloads'])->group(function () {
     Route::get('application-documents/{applicationDocument}/preview', ApplicationDocumentPreviewController::class)->name('application-documents.preview');
@@ -269,6 +278,8 @@ Route::middleware(['auth', 'verified', 'active.account', 'role:organization', 'o
         Route::get('candidates/{applicationForm}/interviews/create', [OrganizationInterviewController::class, 'create'])->name('interviews.create');
         Route::get('interviews/{interview}/edit', [OrganizationInterviewController::class, 'edit'])->name('interviews.edit');
         Route::patch('interviews/{interview}/complete', [OrganizationInterviewController::class, 'complete'])->name('interviews.complete');
+        Route::post('interviews/{interview}/panelists', [InterviewPanelController::class, 'store'])->name('interviews.panelists.store');
+        Route::delete('interview-panelists/{interviewPanelist}', [InterviewPanelController::class, 'destroy'])->name('interviews.panelists.destroy');
         Route::middleware('throttle:candidate-email')->group(function () {
             Route::post('candidates/{applicationForm}/interviews', [OrganizationInterviewController::class, 'store'])->name('interviews.store');
             Route::post('candidates/{applicationForm}/interviews/preview', [OrganizationInterviewController::class, 'preview'])->name('interviews.preview');

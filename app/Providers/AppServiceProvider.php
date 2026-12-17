@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Services\VideoRoom\FakeVideoRoomProvider;
+use App\Services\VideoRoom\LiveKitRoomProvider;
+use App\Services\VideoRoom\VideoRoomProvider;
 use App\Models\ApplicationForm;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
@@ -41,6 +44,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(PhoneNumberService::class);
         $this->app->scoped(PlatformSettingsService::class);
         $this->app->scoped(UserPreferencesService::class);
+
+        // The interview room's video service: LiveKit Cloud, or the in-memory fake.
+        $this->app->singleton(VideoRoomProvider::class, fn ($app) => config('interviews.room.driver') === 'fake'
+            ? new FakeVideoRoomProvider
+            : $app->make(LiveKitRoomProvider::class));
     }
 
     /**

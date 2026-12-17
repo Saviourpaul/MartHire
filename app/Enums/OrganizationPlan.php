@@ -21,6 +21,12 @@ enum OrganizationPlan: string
         return $limit === null ? null : (int) $limit;
     }
 
+    /** Whether the plan includes a feature such as `interview_room`; unknown features are off. */
+    public function allows(string $feature): bool
+    {
+        return (bool) config("billing.plans.{$this->value}.features.{$feature}", false);
+    }
+
     public function productId(string $interval): ?string
     {
         $id = config("billing.plans.{$this->value}.products.{$interval}");
