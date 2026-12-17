@@ -77,6 +77,10 @@ return [
             'read' => ['max' => 30, 'decay' => 1],        // history loads on join and reconnect
         ],
 
+        'room_moderate' => [
+            'user' => ['max' => 20, 'decay' => 1],        // end / remove actions per person
+        ],
+
         'room_notes' => [
             'user' => ['max' => 60, 'decay' => 1],        // autosave while typing
         ],

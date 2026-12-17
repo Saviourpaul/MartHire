@@ -17,7 +17,12 @@ use Illuminate\Support\Facades\DB;
  */
 class InterviewRoomPassService
 {
-    private const MAX_TTL_SECONDS = 2 * 3600;
+    /**
+     * LiveKit Cloud revokes a removed person's pass for ten minutes, so a pass
+     * must not outlive that. People already connected are not affected:
+     * LiveKit refreshes their pass every five minutes.
+     */
+    private const MAX_TTL_SECONDS = 10 * 60;
 
     public function __construct(
         private InterviewRoomSessionService $sessions,
@@ -35,7 +40,11 @@ class InterviewRoomPassService
         [$session, $participant] = DB::transaction(function () use ($interview, $user, $kind): array {
             Interview::query()->whereKey($interview->id)->lockForUpdate()->first();
             $session = $this->sessions->openFor($interview);
+            // Checked again under the lock that ending and removal also take,
+            // so a pass request cannot slip in just after either.
+            abort_unless($session->status->isOpen(), 410, __('This interview has ended.'));
             $participant = $this->sessions->participant($session, $user, $kind);
+            abort_if($participant->removed_at !== null, 403, __('You were removed from this interview.'));
 
             if ($kind === InterviewParticipantKind::Moderator && $participant->wasRecentlyCreated) {
                 $this->activityLogger->record($interview->organization_id, $interview->applicationForm, $user, 'interview', [

@@ -56,6 +56,30 @@ class InterviewRoomAccess
             ->where('session_id', $session->id)->where('user_id', $user->id)->whereNull('removed_at')->first();
     }
 
+    /** The room of the interview's current version, whatever its state. */
+    public function currentSession(Interview $interview): ?InterviewSession
+    {
+        return InterviewSession::withoutGlobalScopes()->where('interview_id', $interview->id)
+            ->where('interview_version', $interview->version)->first();
+    }
+
+    /** The room of the current version, if it is open. */
+    public function openSession(Interview $interview): ?InterviewSession
+    {
+        $session = $this->currentSession($interview);
+
+        return $session?->status->isOpen() ? $session : null;
+    }
+
+    /** Whether a moderator removed this person from the current version's room. */
+    public function wasRemoved(User $user, Interview $interview): bool
+    {
+        $session = $this->currentSession($interview);
+
+        return $session !== null && InterviewParticipant::withoutGlobalScopes()->where('session_id', $session->id)
+            ->where('user_id', $user->id)->whereNotNull('removed_at')->exists();
+    }
+
     /** The name everyone in the room sees: the candidate's application name, or the member's name. */
     public function displayName(User $user, Interview $interview, InterviewParticipantKind $kind): string
     {

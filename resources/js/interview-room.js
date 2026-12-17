@@ -4,6 +4,7 @@ import {
     ConnectionState,
     createLocalAudioTrack,
     createLocalVideoTrack,
+    DisconnectReason,
     Room,
     RoomEvent,
     Track,
@@ -27,6 +28,8 @@ function startRoom(root) {
         endsAt: new Date(root.dataset.endsAt),
         chatUrl: root.dataset.chatUrl,
         notesUrl: root.dataset.notesUrl || null,
+        endUrl: root.dataset.endUrl || null,
+        removeUrl: root.dataset.removeUrl || null,
     };
     const isCandidate = config.kind === 'candidate';
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -335,6 +338,16 @@ function startRoom(root) {
             small.textContent = states.join(' · ');
             who.append(small);
             item.append(avatar, who);
+            // Hosts and moderators may remove anyone else (the server checks again).
+            if (config.removeUrl && !isMe) {
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'nw-room-link nw-room-remove';
+                remove.textContent = 'Remove';
+                remove.setAttribute('aria-label', `Remove ${participant.name || 'this person'} from the interview`);
+                remove.addEventListener('click', () => removeParticipant(participant, remove));
+                item.append(remove);
+            }
             return item;
         }));
     }
@@ -371,6 +384,55 @@ function startRoom(root) {
         }
     });
     action($('[data-action="leave"]'), () => room.disconnect());
+
+    // ---------- moderation (host and moderators only; the server decides) ----------
+
+    async function removeParticipant(participant, button) {
+        const name = participant.name || 'this person';
+        if (!window.confirm(`Remove ${name} from the interview? They will not be able to rejoin.`)) return;
+        button.disabled = true;
+        try {
+            const response = await jsonRequest(config.removeUrl, 'POST', { identity: participant.identity });
+            if (!response.ok) {
+                window.alert(await errorText(response, `${name} could not be removed. Try again.`));
+                button.disabled = false;
+            }
+        } catch {
+            window.alert(`${name} could not be removed. Check your connection and try again.`);
+            button.disabled = false;
+        }
+    }
+
+    const endDialog = $('[data-end-dialog]');
+    $('[data-action="end"]')?.addEventListener('click', () => {
+        setError('[data-end-error]', '');
+        endDialog.showModal();
+    });
+    $('[data-end-cancel]')?.addEventListener('click', () => endDialog.close());
+    action($('[data-end-confirm]'), async () => {
+        setError('[data-end-error]', '');
+        try {
+            const response = await jsonRequest(config.endUrl, 'POST', {});
+            if (!response.ok) {
+                setError('[data-end-error]', await errorText(response, 'The interview could not be ended. Try again.'));
+                return;
+            }
+            endDialog.close();
+            endedByHost = true;
+            await room.disconnect();
+            showEnded();
+        } catch {
+            setError('[data-end-error]', 'The interview could not be ended. Check your connection and try again.');
+        }
+    });
+
+    let endedByHost = false;
+    function showEnded() {
+        show($('[data-live]'), false);
+        show($('[data-left]'), false);
+        show($('[data-lobby]'), false);
+        show($('[data-ended]'));
+    }
 
     // Side panel tabs.
     $$('[data-panel-tab]').forEach((tab) => tab.addEventListener('click', () => openPanel(tab.dataset.panelTab)));
@@ -603,7 +665,7 @@ function startRoom(root) {
             }
         })
         .on(RoomEvent.Reconnected, () => loadChat())
-        .on(RoomEvent.Disconnected, () => {
+        .on(RoomEvent.Disconnected, (reason) => {
             saveNotes();
             // A join that never connected is cleaned up quietly: the lobby shows the error.
             const wasInRoom = joinedAt !== null;
@@ -616,9 +678,19 @@ function startRoom(root) {
             $('[data-strip]').replaceChildren();
             lobby.audio = null;
             lobby.video = null;
-            show($('[data-live]'), false);
-            show($('[data-left]'));
             syncButtons();
+            if (endedByHost || reason === DisconnectReason.ROOM_DELETED) {
+                showEnded();
+                return;
+            }
+            show($('[data-live]'), false);
+            if (reason === DisconnectReason.PARTICIPANT_REMOVED) {
+                // No rejoin: the server refuses a new pass anyway.
+                $('[data-left] .nw-room-title').textContent = 'You were removed from the interview';
+                $('[data-left] p').textContent = 'The host removed you from this interview. If you think this is a mistake, contact the organization.';
+                show($('[data-action="rejoin"]'), false);
+            }
+            show($('[data-left]'));
         });
 
     syncButtons();

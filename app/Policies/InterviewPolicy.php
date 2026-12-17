@@ -15,6 +15,9 @@ use Illuminate\Auth\Access\Response;
 
 class InterviewPolicy
 {
+    /** Refusal codes for someone on the interview whose room is closed to them. */
+    public const ROOM_CLOSED_CODES = ['room_ended', 'room_removed'];
+
     public function __construct(
         private OrganizationPermissions $permissions,
         private InterviewRoomAccess $access,
@@ -112,6 +115,18 @@ class InterviewPolicy
                 || ($this->isHost($user, $interview) && $this->permissions->can($user, 'join_interviews', application: $interview->applicationForm)));
     }
 
+    /** End the interview for everyone (host or moderator, room open). */
+    public function endRoom(User $user, Interview $interview): Response
+    {
+        return $this->moderation($user, $interview, __('Only the host or a moderator can end the interview.'));
+    }
+
+    /** Remove someone from the room (host or moderator, room open). */
+    public function removeFromRoom(User $user, Interview $interview): Response
+    {
+        return $this->moderation($user, $interview, __('Only the host or a moderator can remove people.'));
+    }
+
     /**
      * Read or send room chat: every join rule, and the person must be in the
      * room that is open now (holding a pass, not removed).
@@ -174,7 +189,9 @@ class InterviewPolicy
     {
         $decision = $this->join($user, $interview, $version);
 
-        return $decision->status() === 409 ? Response::allow() : $decision;
+        // Not yet open, ended or removed: the page explains it. Every other refusal stands.
+        return $decision->status() === 409 || in_array($decision->code(), self::ROOM_CLOSED_CODES, true)
+            ? Response::allow() : $decision;
     }
 
     /**
@@ -205,6 +222,16 @@ class InterviewPolicy
             return Response::denyWithStatus(410, __('This interview was changed or cancelled. Use the link in your latest invitation.'));
         }
 
+        // Once the host ends it, nobody gets back into this version's room.
+        $session = $this->access->currentSession($interview);
+        if ($session !== null && ! $session->status->isOpen()) {
+            return Response::denyWithStatus(410, __('This interview has ended.'), 'room_ended');
+        }
+
+        if ($this->access->wasRemoved($user, $interview)) {
+            return Response::deny(__('You were removed from this interview.'), 'room_removed');
+        }
+
         if (! $interview->isInJoinWindow()) {
             return Response::denyWithStatus(409, __('The room opens :minutes minutes before the interview and closes :late minutes after it ends.', [
                 'minutes' => (int) config('interviews.room.join_early_minutes', 15),
@@ -213,6 +240,30 @@ class InterviewPolicy
         }
 
         return Response::allow();
+    }
+
+    private function moderation(User $user, Interview $interview, string $refusal): Response
+    {
+        if (! $interview->usesBuiltInRoom()) {
+            return Response::denyAsNotFound();
+        }
+
+        if ($user->isApplicant()) {
+            return Response::deny($refusal);
+        }
+
+        // Another organization's member does not learn the interview exists.
+        if ($this->permissions->membership($user)?->organization_id !== $interview->organization_id) {
+            return Response::denyAsNotFound();
+        }
+
+        if (! $this->moderate($user, $interview)) {
+            return Response::deny($refusal);
+        }
+
+        return $this->access->openSession($interview) !== null
+            ? Response::allow()
+            : Response::denyWithStatus(409, __('The room is not open.'));
     }
 
     private function isHost(User $user, Interview $interview): bool

@@ -5,7 +5,15 @@
         <p>{{ $job?->title }} · {{ $organizationName }}</p>
     </x-slot>
 
-    @if (! $isOpen)
+    @if ($closedMessage)
+        <section class="nw-panel nw-form-stack" aria-labelledby="room-closed-heading">
+            <header class="nw-panel-heading">
+                <span class="nw-eyebrow">{{ __('Marthire Interview Room') }}</span>
+                <h2 id="room-closed-heading" class="nw-heading">{{ $closedMessage }}</h2>
+                <p>{{ __('The room is closed to you. If you think this is a mistake, contact :organization.', ['organization' => $organizationName]) }}</p>
+            </header>
+        </section>
+    @elseif (! $isOpen)
         <section class="nw-panel nw-form-stack" aria-labelledby="room-wait-heading">
             <header class="nw-panel-heading">
                 <span class="nw-eyebrow">{{ __('Marthire Interview Room') }}</span>
@@ -46,6 +54,7 @@
             data-display-name="{{ $displayName }}"
             data-chat-url="{{ $chatUrl }}"
             @if ($notesUrl) data-notes-url="{{ $notesUrl }}" @endif
+            @if ($endUrl) data-can-moderate data-end-url="{{ $endUrl }}" data-remove-url="{{ $removeUrl }}" @endif
             data-ends-at="{{ $endsAt->toIso8601String() }}">
 
             {{-- Lobby: nothing asks for the camera or microphone until the person clicks. --}}
@@ -150,6 +159,9 @@
                                 </button>
                             @endunless
                             <span class="nw-room-controls__sep" aria-hidden="true"></span>
+                            @if ($endUrl)
+                                <button type="button" class="nw-room-ctl nw-room-ctl--end" data-action="end">{{ __('End the interview') }}</button>
+                            @endif
                             <button type="button" class="nw-room-ctl nw-room-ctl--leave" data-action="leave">
                                 <svg class="nw-room-i" aria-hidden="true"><use href="#room-leave"/></svg>{{ $isCandidate ? __('Leave the interview') : __('Leave') }}
                             </button>
@@ -200,6 +212,23 @@
                         <p class="nw-room-panel__foot">{{ __(':organization runs this interview and chooses the questions. Marthire provides the video room.', ['organization' => $organizationName]) }}</p>
                     </aside>
                 </div>
+            </div>
+
+            @if ($endUrl)
+                <dialog class="nw-room-dialog" data-end-dialog aria-labelledby="room-end-title">
+                    <h2 id="room-end-title" class="nw-room-title">{{ __('End the interview for everyone?') }}</h2>
+                    <p>{{ __('Everyone, including the candidate, is disconnected and nobody can rejoin this interview. This cannot be undone.') }}</p>
+                    <p class="nw-room-error" data-end-error role="alert" hidden></p>
+                    <div class="nw-room-dialog__actions">
+                        <button type="button" class="nw-button nw-button--outline" data-end-cancel>{{ __('Keep the interview going') }}</button>
+                        <button type="button" class="nw-button nw-room-danger" data-end-confirm>{{ __('End the interview') }}</button>
+                    </div>
+                </dialog>
+            @endif
+
+            <div class="nw-room-ended" data-ended hidden>
+                <h2 class="nw-room-title">{{ __('The interview has ended') }}</h2>
+                <p>{{ __('The room is closed. Thank you for taking part.') }}</p>
             </div>
 
             <div class="nw-room-left" data-left hidden>
