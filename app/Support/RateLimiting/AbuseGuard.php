@@ -59,6 +59,9 @@ class AbuseGuard
                 ->response(fn (Request $r, array $h) => $this->response($r, $h, 'Too many password attempts. Please try again later.')),
         ]);
 
+        RateLimiter::for('room-pass', fn (Request $request) => $this->limit('room_pass.user', $request)
+            ->by('room-pass:'.($request->user()?->id ?: $request->ip())));
+
         RateLimiter::for('invitation', fn (Request $request) => $this->limit('invitation.ip', $request)
             ->by('invitation-ip:'.$request->ip())
             ->response(fn (Request $r, array $h) => $this->response($r, $h, 'Too many invitation attempts. Please try again later.')));

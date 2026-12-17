@@ -172,6 +172,9 @@ Route::middleware(['signed', 'throttle:30,1'])->group(function () {
 Route::get('interviews/{interview}/room', [InterviewRoomController::class, 'candidate'])
     ->whereNumber('interview')->middleware(['signed', 'auth', 'verified', 'active.account', 'throttle:30,1'])
     ->name('interviews.room.show');
+Route::post('interviews/{interview}/room/pass', [InterviewRoomController::class, 'candidatePass'])
+    ->whereNumber('interview')->middleware(['auth', 'verified', 'active.account', 'throttle:room-pass'])
+    ->name('interviews.room.pass');
 
 Route::middleware(['auth', 'verified', 'active.account', 'throttle:downloads'])->group(function () {
     Route::get('application-documents/{applicationDocument}/preview', ApplicationDocumentPreviewController::class)->name('application-documents.preview');
@@ -280,6 +283,8 @@ Route::middleware(['auth', 'verified', 'active.account', 'role:organization', 'o
         Route::patch('interviews/{interview}/complete', [OrganizationInterviewController::class, 'complete'])->name('interviews.complete');
         Route::post('interviews/{interview}/panelists', [InterviewPanelController::class, 'store'])->name('interviews.panelists.store');
         Route::delete('interview-panelists/{interviewPanelist}', [InterviewPanelController::class, 'destroy'])->name('interviews.panelists.destroy');
+        Route::post('interviews/{interview}/room/pass', [InterviewRoomController::class, 'employerPass'])
+            ->middleware('throttle:room-pass')->name('interviews.room.pass');
         Route::middleware('throttle:candidate-email')->group(function () {
             Route::post('candidates/{applicationForm}/interviews', [OrganizationInterviewController::class, 'store'])->name('interviews.store');
             Route::post('candidates/{applicationForm}/interviews/preview', [OrganizationInterviewController::class, 'preview'])->name('interviews.preview');

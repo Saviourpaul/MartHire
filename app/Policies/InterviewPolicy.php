@@ -3,14 +3,22 @@
 namespace App\Policies;
 
 use App\Enums\CandidatePipelineStage;
+use App\Enums\InterviewPanelRole;
 use App\Models\ApplicationForm;
 use App\Models\Interview;
 use App\Models\User;
+use App\Services\Billing\PlanLimits;
+use App\Services\InterviewRoomAccess;
 use App\Support\OrganizationPermissions;
+use Illuminate\Auth\Access\Response;
 
 class InterviewPolicy
 {
-    public function __construct(private OrganizationPermissions $permissions) {}
+    public function __construct(
+        private OrganizationPermissions $permissions,
+        private InterviewRoomAccess $access,
+        private PlanLimits $planLimits,
+    ) {}
 
     public function viewAny(User $user): bool
     {
@@ -80,21 +88,70 @@ class InterviewPolicy
             && $this->permissions->can($user, 'send_candidate_email', application: $interview->applicationForm);
     }
 
-    /** Name or remove panelists: whoever may change the interview, while it is an active room interview. */
+    /**
+     * Name or remove panelists while it is an active room interview: members
+     * with manage_interviews, or the host who scheduled it if they can still
+     * email the candidate.
+     */
     public function managePanel(User $user, Interview $interview): bool
     {
-        return $interview->usesBuiltInRoom() && $interview->status->isActive() && $this->update($user, $interview);
+        if (! $interview->usesBuiltInRoom() || ! $interview->status->isActive() || $interview->applicationForm === null) {
+            return false;
+        }
+
+        return $this->permissions->can($user, 'manage_interviews', application: $interview->applicationForm)
+            || ($this->isHost($user, $interview) && $this->update($user, $interview));
     }
 
-    /**
-     * Join the room as an audited moderator without being named: Owners and HR
-     * Managers (manage_interviews) who can see the candidate. Joining itself
-     * is checked again, with the join window, when the room pass is issued.
-     */
+    /** Mute, remove and end in the room: the host, or members with manage_interviews. */
     public function moderate(User $user, Interview $interview): bool
     {
         return $interview->usesBuiltInRoom() && $interview->applicationForm !== null
-            && $this->permissions->can($user, 'manage_interviews', application: $interview->applicationForm);
+            && ($this->permissions->can($user, 'manage_interviews', application: $interview->applicationForm)
+                || ($this->isHost($user, $interview) && $this->permissions->can($user, 'join_interviews', application: $interview->applicationForm)));
+    }
+
+    /**
+     * Get a room pass. Refusals carry their own status so the room can say why:
+     * 404 no room, 403 not a participant, 402 plan, 410 changed or cancelled,
+     * 409 outside the join window.
+     */
+    public function join(User $user, Interview $interview, ?int $version = null): Response
+    {
+        if (! $interview->usesBuiltInRoom()) {
+            return Response::denyAsNotFound();
+        }
+
+        // Another organization's member does not learn the interview exists.
+        if (! $user->isApplicant() && $this->permissions->membership($user)?->organization_id !== $interview->organization_id) {
+            return Response::denyAsNotFound();
+        }
+
+        if ($this->access->kindFor($user, $interview) === null) {
+            return Response::deny(__('You are not on this interview\'s panel.'));
+        }
+
+        if (! $this->planLimits->allows($interview->organization, 'interview_room')) {
+            return Response::denyWithStatus(402, __('The Marthire Interview Room is included in the Starter and Pro plans.'));
+        }
+
+        if (! $interview->status->isActive() || ($version !== null && $version !== $interview->version)) {
+            return Response::denyWithStatus(410, __('This interview was changed or cancelled. Use the link in your latest invitation.'));
+        }
+
+        if (! $interview->isInJoinWindow()) {
+            return Response::denyWithStatus(409, __('The room opens :minutes minutes before the interview and closes :late minutes after it ends.', [
+                'minutes' => (int) config('interviews.room.join_early_minutes', 15),
+                'late' => (int) config('interviews.room.join_late_minutes', 30),
+            ]));
+        }
+
+        return Response::allow();
+    }
+
+    private function isHost(User $user, Interview $interview): bool
+    {
+        return $this->access->panelist($user, $interview)?->role === InterviewPanelRole::Host;
     }
 
     /**
