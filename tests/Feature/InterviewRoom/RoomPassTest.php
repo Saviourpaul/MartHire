@@ -75,7 +75,8 @@ test('the host gets a short-lived, uncached room pass inside the join window', f
     $grant = lastGrant();
     expect($grant->roomAdmin)->toBeFalse()
         ->and($grant->canPublish)->toBeTrue()
-        ->and($grant->ttlSeconds)->toBe(100 * 60) // window closes end + 30 min, under the 2-hour cap
+        // Ten minutes at most: LiveKit revokes a removed person's pass for ten minutes, and refreshes passes for people already connected.
+        ->and($grant->ttlSeconds)->toBe(10 * 60)
         ->and($grant->attributes)->toBe(['kind' => 'panelist', 'role' => 'host']);
 
     $participant = InterviewParticipant::withoutGlobalScopes()->sole();
@@ -86,11 +87,11 @@ test('the host gets a short-lived, uncached room pass inside the join window', f
 
 test('a pass never outlives the join window', function () {
     [$owner, , , $interview] = passInterview();
-    $this->travelTo($interview->end_at->addMinutes(20));
+    $this->travelTo($interview->end_at->addMinutes(25));
 
     employerPass($owner, $interview)->assertOk();
 
-    expect(lastGrant()->ttlSeconds)->toBe(10 * 60);
+    expect(lastGrant()->ttlSeconds)->toBe(5 * 60);
 });
 
 test('the candidate gets a candidate pass through their own route', function () {
@@ -204,12 +205,12 @@ test('room passes are rate limited per person', function () {
     employerPass($owner, $interview)->assertStatus(429);
 });
 
-test('a pass lasts at most two hours, even in a long interview', function () {
+test('a pass lasts at most ten minutes, even in a long interview', function () {
     [$owner, , , $interview] = passInterview();
     $interview->forceFill(['end_at' => $interview->start_at->addHours(4)])->save();
     $this->travelTo($interview->start_at);
 
     employerPass($owner, $interview)->assertOk();
 
-    expect(lastGrant()->ttlSeconds)->toBe(2 * 3600);
+    expect(lastGrant()->ttlSeconds)->toBe(10 * 60);
 });

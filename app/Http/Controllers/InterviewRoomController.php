@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\InterviewParticipantKind;
 use App\Models\Interview;
+use App\Policies\InterviewPolicy;
 use App\Services\InterviewRoomAccess;
 use App\Services\InterviewRoomPassService;
 use Illuminate\Http\JsonResponse;
@@ -32,6 +33,8 @@ class InterviewRoomController extends Controller
             'passUrl' => route('interviews.room.pass', $interview),
             'chatUrl' => route('interviews.room.chat.index', $interview),
             'notesUrl' => null,
+            'endUrl' => null,
+            'removeUrl' => null,
         ]);
     }
 
@@ -44,14 +47,17 @@ class InterviewRoomController extends Controller
             'passUrl' => route('organisations.interviews.room.pass', $interview),
             'chatUrl' => route('organisations.interviews.room.chat.index', $interview),
             'notesUrl' => Gate::allows('viewNotes', $interview) ? route('organisations.interviews.notes.update', $interview) : null,
+            'endUrl' => Gate::allows('moderate', $interview) ? route('organisations.interviews.room.end', $interview) : null,
+            'removeUrl' => Gate::allows('moderate', $interview) ? route('organisations.interviews.room.remove', $interview) : null,
         ]);
     }
 
     /** Before the room opens, the page says when to come back instead of refusing. */
-    /** @param array{passUrl: string, chatUrl: string, notesUrl: ?string} $urls */
+    /** @param array{passUrl: string, chatUrl: string, notesUrl: ?string, endUrl: ?string, removeUrl: ?string} $urls */
     private function page(Request $request, Interview $interview, int $version, array $urls): Response
     {
         Gate::authorize('viewRoom', [$interview, $version]);
+        $join = Gate::inspect('join', [$interview, $version]);
 
         $user = $request->user();
         $timezone = $interview->timezone ?: config('app.timezone');
@@ -71,7 +77,8 @@ class InterviewRoomController extends Controller
             'organizationName' => $interview->organization?->name,
             'panelNames' => $interview->panelists()->active()->with('user:id,first_name,last_name')->get()
                 ->map(fn ($panelist) => trim($panelist->user?->first_name.' '.$panelist->user?->last_name))->filter()->values(),
-            'isOpen' => Gate::allows('join', [$interview, $version]),
+            'isOpen' => $join->allowed(),
+            'closedMessage' => in_array($join->code(), InterviewPolicy::ROOM_CLOSED_CODES, true) ? $join->message() : null,
             'opensAt' => $interview->joinWindowOpensAt()->setTimezone($timezone),
             'startsAt' => $interview->start_at->setTimezone($timezone),
             'endsAt' => $interview->end_at->setTimezone($timezone),

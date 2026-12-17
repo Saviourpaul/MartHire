@@ -12358,3 +12358,17 @@ a.nw-chip {
 .nw-interview-notes { margin-top: 12px; }
 .nw-interview-notes summary { cursor: pointer; font-weight: 600; }
 .nw-interview-notes__body { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Interview room: moderation (slice 8) */
+.nw-room-ctl--end { border-color: #b42318; background: #b42318; color: #fff; }
+.nw-room-ctl--end:hover:not(:disabled) { background: #912018; }
+.nw-room-people li { position: relative; }
+.nw-room-remove { margin-left: auto; color: #fda29b; font-size: var(--nw-text-sm); }
+.nw-room-dialog { max-width: 460px; padding: 24px; border: 1px solid var(--nw-line); border-radius: 16px; background: var(--nw-paper); color: var(--nw-ink); }
+.nw-room-dialog::backdrop { background: rgb(3 10 30 / 60%); }
+.nw-room-dialog p { color: var(--nw-muted); }
+.nw-room-dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.nw-room-danger { background: #b42318; border-color: #b42318; color: #fff; }
+.nw-room-ended { display: grid; gap: 12px; justify-items: start; padding: 32px; border-radius: 18px; background: var(--room-bg); color: var(--room-ink); }
+.nw-room-ended .nw-room-title { color: var(--room-ink); }
+.nw-room-ended p { margin: 0; color: var(--room-muted); }

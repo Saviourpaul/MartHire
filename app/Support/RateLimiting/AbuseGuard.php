@@ -65,6 +65,8 @@ class AbuseGuard
             ->by('room-chat:'.($request->user()?->id ?: $request->ip())));
         RateLimiter::for('room-chat-read', fn (Request $request) => $this->limit('room_chat.read', $request)
             ->by('room-chat-read:'.($request->user()?->id ?: $request->ip())));
+        RateLimiter::for('room-moderate', fn (Request $request) => $this->limit('room_moderate.user', $request)
+            ->by('room-moderate:'.($request->user()?->id ?: $request->ip())));
         RateLimiter::for('room-notes', fn (Request $request) => $this->limit('room_notes.user', $request)
             ->by('room-notes:'.($request->user()?->id ?: $request->ip())));
 

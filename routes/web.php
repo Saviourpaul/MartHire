@@ -20,6 +20,7 @@ use App\Http\Controllers\InterviewResponseController;
 use App\Http\Controllers\InterviewNoteController;
 use App\Http\Controllers\InterviewRoomChatController;
 use App\Http\Controllers\InterviewRoomController;
+use App\Http\Controllers\InterviewRoomModerationController;
 use App\Http\Controllers\JobApplicationController;
 use App\Http\Controllers\JobController;
 use App\Http\Controllers\JobTeamController;
@@ -298,6 +299,10 @@ Route::middleware(['auth', 'verified', 'active.account', 'role:organization', 'o
             ->middleware('throttle:room-chat-read')->name('interviews.room.chat.index');
         Route::post('interviews/{interview}/room/chat', [InterviewRoomChatController::class, 'employerStore'])
             ->middleware('throttle:room-chat')->name('interviews.room.chat.store');
+        Route::post('interviews/{interview}/room/end', [InterviewRoomModerationController::class, 'end'])
+            ->middleware('throttle:room-moderate')->name('interviews.room.end');
+        Route::post('interviews/{interview}/room/remove', [InterviewRoomModerationController::class, 'remove'])
+            ->middleware('throttle:room-moderate')->name('interviews.room.remove');
         Route::get('interviews/{interview}/notes', [InterviewNoteController::class, 'show'])
             ->middleware('throttle:room-notes')->name('interviews.notes.show');
         Route::put('interviews/{interview}/notes', [InterviewNoteController::class, 'update'])
