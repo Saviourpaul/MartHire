@@ -112,6 +112,17 @@ class InterviewPolicy
     }
 
     /**
+     * Open the room page: every join rule except the time window, because
+     * before the room opens the page says when to come back.
+     */
+    public function viewRoom(User $user, Interview $interview, ?int $version = null): Response
+    {
+        $decision = $this->join($user, $interview, $version);
+
+        return $decision->status() === 409 ? Response::allow() : $decision;
+    }
+
+    /**
      * Get a room pass. Refusals carry their own status so the room can say why:
      * 404 no room, 403 not a participant, 402 plan, 410 changed or cancelled,
      * 409 outside the join window.

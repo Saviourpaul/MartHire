@@ -283,6 +283,7 @@ Route::middleware(['auth', 'verified', 'active.account', 'role:organization', 'o
         Route::patch('interviews/{interview}/complete', [OrganizationInterviewController::class, 'complete'])->name('interviews.complete');
         Route::post('interviews/{interview}/panelists', [InterviewPanelController::class, 'store'])->name('interviews.panelists.store');
         Route::delete('interview-panelists/{interviewPanelist}', [InterviewPanelController::class, 'destroy'])->name('interviews.panelists.destroy');
+        Route::get('interviews/{interview}/room', [InterviewRoomController::class, 'employer'])->name('interviews.room.show');
         Route::post('interviews/{interview}/room/pass', [InterviewRoomController::class, 'employerPass'])
             ->middleware('throttle:room-pass')->name('interviews.room.pass');
         Route::middleware('throttle:candidate-email')->group(function () {

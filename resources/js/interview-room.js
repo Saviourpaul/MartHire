@@ -1,0 +1,450 @@
+// Marthire Interview Room: lobby (device check) and the live room.
+// Loaded only on the room pages. Phase 1 has no transcription, co-pilot or AI.
+import {
+    ConnectionState,
+    createLocalAudioTrack,
+    createLocalVideoTrack,
+    Room,
+    RoomEvent,
+    Track,
+} from 'livekit-client';
+
+const root = document.querySelector('[data-interview-room]');
+
+if (root) {
+    startRoom(root);
+}
+
+function startRoom(root) {
+    const $ = (selector) => root.querySelector(selector);
+    const $$ = (selector) => [...root.querySelectorAll(selector)];
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
+    const config = {
+        passUrl: root.dataset.passUrl,
+        version: Number(root.dataset.version),
+        kind: root.dataset.kind,
+        name: root.dataset.displayName,
+        endsAt: new Date(root.dataset.endsAt),
+    };
+    const isCandidate = config.kind === 'candidate';
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const room = new Room({ adaptiveStream: true, dynacast: true });
+    const lobby = { video: null, audio: null, meter: null };
+    let me = null;
+    let joinedAudioOnly = false;
+    let joinedAt = null;
+    let endingWarned = false;
+
+    // ---------- helpers ----------
+
+    const show = (element, visible = true) => { if (element) element.hidden = !visible; };
+    const initials = (name) => (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0].toUpperCase()).join('') || '?';
+    const ROLES = { c: 'Candidate', p: 'Panel', m: 'Moderator' };
+    const roleOf = (participant) => {
+        const attributes = participant.attributes || {};
+        if (attributes.kind === 'panelist' && attributes.role) return attributes.role.charAt(0).toUpperCase() + attributes.role.slice(1);
+        if (attributes.kind === 'moderator') return 'Moderator';
+        if (attributes.kind === 'candidate') return 'Candidate';
+        return ROLES[participant.identity.split('_')[0]] || 'Guest';
+    };
+    const isCandidateIdentity = (identity) => identity.startsWith('c_');
+
+    function setError(selector, message) {
+        const element = $(selector);
+        element.textContent = message || '';
+        show(element, Boolean(message));
+    }
+
+    function setIcon(button, symbol) {
+        button.querySelector('use')?.setAttribute('href', `#room-${symbol}`);
+    }
+
+    // Runs an async action with its button disabled, so a double click cannot fire it twice.
+    function action(button, run) {
+        if (!button) return;
+        button.addEventListener('click', async () => {
+            if (button.getAttribute('aria-busy') === 'true') return;
+            button.setAttribute('aria-busy', 'true');
+            button.disabled = true;
+            try {
+                await run();
+            } finally {
+                button.removeAttribute('aria-busy');
+                button.disabled = false;
+                syncButtons();
+            }
+        });
+    }
+
+    // ---------- lobby ----------
+
+    async function checkDevices() {
+        setError('[data-device-error]', '');
+        try {
+            lobby.audio ??= await createLocalAudioTrack({ echoCancellation: true, noiseSuppression: true });
+            show($('[data-check="microphone"]'));
+            startMeter(lobby.audio.mediaStreamTrack);
+        } catch (error) {
+            setError('[data-device-error]', deviceMessage(error, 'microphone'));
+        }
+        try {
+            lobby.video ??= await createLocalVideoTrack({ resolution: { width: 1280, height: 720 } });
+            lobby.video.attach($('[data-preview]'));
+            show($('[data-preview]'));
+            show($('[data-preview-placeholder]'), false);
+            show($('[data-check="camera"]'));
+        } catch (error) {
+            if (!$('[data-device-error]').textContent) setError('[data-device-error]', deviceMessage(error, 'camera'));
+        }
+        await fillDeviceLists();
+        $$('[data-lobby-toggle]').forEach((button) => { button.disabled = false; });
+        syncLobbyToggles();
+    }
+
+    function deviceMessage(error, what) {
+        if (error?.name === 'NotAllowedError') {
+            return `Your browser blocked the ${what}. Allow it in the address bar's site settings, then click "Check camera and microphone" again. You can still join and listen.`;
+        }
+        if (error?.name === 'NotFoundError') return `No ${what} was found. You can still join.`;
+        return `We couldn't start your ${what}. You can still join.`;
+    }
+
+    async function fillDeviceLists() {
+        for (const select of $$('[data-device]')) {
+            const kind = select.dataset.device;
+            const devices = await Room.getLocalDevices(kind, false).catch(() => []);
+            select.replaceChildren(...devices.map((device, index) => new Option(device.label || `${kind} ${index + 1}`, device.deviceId)));
+            const active = kind === 'videoinput' ? lobby.video : kind === 'audioinput' ? lobby.audio : null;
+            const current = active?.mediaStreamTrack?.getSettings?.().deviceId;
+            if (current) select.value = current;
+        }
+        // Speaker choice needs setSinkId (not in every browser).
+        show($('[data-speaker-field]'), typeof HTMLMediaElement.prototype.setSinkId === 'function' && $('[data-device="audiooutput"]').options.length > 0);
+        show($('[data-devices]'));
+    }
+
+    $$('[data-device]').forEach((select) => select.addEventListener('change', async () => {
+        const deviceId = select.value;
+        if (select.dataset.device === 'videoinput' && lobby.video) await lobby.video.restartTrack({ deviceId });
+        if (select.dataset.device === 'audioinput' && lobby.audio) {
+            await lobby.audio.restartTrack({ deviceId });
+            startMeter(lobby.audio.mediaStreamTrack);
+        }
+        if (select.dataset.device === 'audiooutput') await room.switchActiveDevice('audiooutput', deviceId).catch(() => {});
+    }));
+
+    // Microphone level, and a warning when the microphone stays silent.
+    function startMeter(track) {
+        lobby.meter?.stop();
+        const context = new AudioContext();
+        // Created after an await, outside the click: Chrome starts it suspended,
+        // which reads as silence. Resume it explicitly.
+        context.resume().catch(() => {});
+        const analyser = context.createAnalyser();
+        analyser.fftSize = 512;
+        context.createMediaStreamSource(new MediaStream([track])).connect(analyser);
+        const samples = new Uint8Array(analyser.fftSize);
+        const bars = $$('[data-meter] i');
+        const meter = $('[data-meter]');
+        show(meter);
+        let silentSince = performance.now();
+        let frame = null;
+        const tick = () => {
+            analyser.getByteTimeDomainData(samples);
+            let peak = 0;
+            for (const sample of samples) peak = Math.max(peak, Math.abs(sample - 128));
+            const level = Math.min(100, Math.round((peak / 128) * 160));
+            meter.setAttribute('aria-valuenow', String(level));
+            bars.forEach((bar, index) => bar.classList.toggle('is-on', level > (index + 1) * 14));
+            if (level > 4 || lobby.audio?.isMuted) silentSince = performance.now();
+            show($('[data-check="silent"]'), performance.now() - silentSince > 5000);
+            frame = requestAnimationFrame(tick);
+        };
+        tick();
+        lobby.meter = { stop: () => { cancelAnimationFrame(frame); context.close(); show($('[data-check="silent"]'), false); } };
+    }
+
+    function syncLobbyToggles() {
+        const mic = $('[data-lobby-toggle="mic"]');
+        const cam = $('[data-lobby-toggle="cam"]');
+        const micOff = !lobby.audio || lobby.audio.isMuted;
+        const camOff = !lobby.video || lobby.video.isMuted;
+        mic.setAttribute('aria-pressed', String(micOff));
+        mic.setAttribute('aria-label', micOff ? 'Unmute microphone' : 'Mute microphone');
+        setIcon(mic, micOff ? 'mic-off' : 'mic');
+        cam.setAttribute('aria-pressed', String(camOff));
+        cam.setAttribute('aria-label', camOff ? 'Turn camera on' : 'Turn camera off');
+        setIcon(cam, camOff ? 'cam-off' : 'cam');
+        show($('[data-preview]'), Boolean(lobby.video) && !camOff);
+        show($('[data-preview-placeholder]'), !lobby.video || camOff);
+    }
+
+    action($('[data-lobby-toggle="mic"]'), async () => {
+        if (!lobby.audio) return;
+        lobby.audio.isMuted ? await lobby.audio.unmute() : await lobby.audio.mute();
+        syncLobbyToggles();
+    });
+    action($('[data-lobby-toggle="cam"]'), async () => {
+        if (!lobby.video) return;
+        lobby.video.isMuted ? await lobby.video.unmute() : await lobby.video.mute();
+        syncLobbyToggles();
+    });
+    action($('[data-action="devices"]'), checkDevices);
+
+    // ---------- joining ----------
+
+    async function requestPass() {
+        const response = await fetch(config.passUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
+            body: JSON.stringify({ version: config.version }),
+            credentials: 'same-origin',
+        });
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            const fallback = {
+                402: 'This organization\'s plan no longer includes the interview room.',
+                403: 'You are not on this interview\'s panel.',
+                409: 'The room is not open right now.',
+                410: 'This interview was changed or cancelled. Use the link in your latest invitation.',
+                429: 'Too many attempts. Wait a minute, then try again.',
+            }[response.status];
+            throw new Error(body.message || fallback || 'We couldn\'t open the room. Try again.');
+        }
+        return body;
+    }
+
+    async function join({ audioOnly }) {
+        setError('[data-join-error]', '');
+        const pass = await requestPass();
+        me = { identity: pass.identity };
+        joinedAudioOnly = audioOnly;
+        try {
+            await room.connect(pass.url, pass.token);
+        } catch {
+            throw new Error('We couldn\'t connect to the video service. Check your connection and try again.');
+        }
+        lobby.meter?.stop();
+        if (lobby.audio) await room.localParticipant.publishTrack(lobby.audio, { source: Track.Source.Microphone });
+        else await room.localParticipant.setMicrophoneEnabled(true).catch(() => {});
+        if (!audioOnly) {
+            if (lobby.video) await room.localParticipant.publishTrack(lobby.video, { source: Track.Source.Camera });
+            else await room.localParticipant.setCameraEnabled(true).catch(() => {});
+        } else {
+            lobby.video?.stop();
+            lobby.video = null;
+        }
+        joinedAt = Date.now();
+        show($('[data-lobby]'), false);
+        show($('[data-left]'), false);
+        show($('[data-live]'));
+        for (const participant of room.remoteParticipants.values()) tileFor(participant);
+        renderLocalTile();
+        renderPeople();
+        syncButtons();
+    }
+
+    const joinWith = (audioOnly) => async () => {
+        try {
+            await join({ audioOnly });
+        } catch (error) {
+            setError('[data-join-error]', error.message);
+            if (room.state !== ConnectionState.Disconnected) await room.disconnect();
+        }
+    };
+    action($('[data-action="join"]'), joinWith(false));
+    action($('[data-action="join-audio"]'), joinWith(true));
+    action($('[data-action="rejoin"]'), async () => {
+        try {
+            await join({ audioOnly: joinedAudioOnly });
+        } catch (error) {
+            show($('[data-left]'), false);
+            show($('[data-lobby]'));
+            setError('[data-join-error]', error.message);
+        }
+    });
+
+    // ---------- the live room ----------
+
+    function tileFor(participant) {
+        let tile = root.querySelector(`[data-identity="${CSS.escape(participant.identity)}"]`);
+        if (!tile) {
+            tile = document.createElement('div');
+            tile.className = 'nw-room-tile';
+            tile.dataset.identity = participant.identity;
+            const face = document.createElement('div');
+            face.className = 'nw-room-avatar';
+            face.setAttribute('aria-hidden', 'true');
+            face.textContent = initials(participant === room.localParticipant ? config.name : participant.name);
+            const tag = document.createElement('span');
+            tag.className = 'nw-room-tile__name';
+            tag.textContent = participant === room.localParticipant ? 'You' : (participant.name || 'Guest');
+            tile.append(face, tag);
+        }
+        layout(tile);
+        return tile;
+    }
+
+    function renderLocalTile() {
+        const tile = tileFor(room.localParticipant);
+        tile.querySelector('video')?.remove();
+        const camera = room.localParticipant.getTrackPublication(Track.Source.Camera)?.track;
+        if (camera && !camera.isMuted) {
+            const video = camera.attach();
+            video.muted = true;
+            tile.prepend(video);
+        }
+    }
+
+    // The panel watches the candidate; the candidate watches the panel. Everyone else goes to the strip.
+    function layout(extra) {
+        const tiles = $$('.nw-room-tile[data-identity]');
+        if (extra && !tiles.includes(extra)) tiles.push(extra);
+        const others = tiles.filter((tile) => tile.dataset.identity !== me?.identity);
+        const wanted = (tile) => isCandidateIdentity(tile.dataset.identity) !== isCandidate;
+        const main = others.find(wanted) || others[0] || tiles.find((tile) => tile.dataset.identity === me?.identity);
+        for (const tile of tiles) (tile === main ? $('[data-main]') : $('[data-strip]')).append(tile);
+        show($('[data-waiting]'), others.length === 0);
+        if (others.length === 0) $('[data-main]').prepend($('[data-waiting]'));
+    }
+
+    function renderPeople() {
+        const list = $('[data-people]');
+        const everyone = [room.localParticipant, ...room.remoteParticipants.values()];
+        const count = $('[data-people-count]');
+        if (count) count.textContent = String(everyone.length);
+        if (!list) return;
+        list.replaceChildren(...everyone.map((participant) => {
+            const item = document.createElement('li');
+            const avatar = document.createElement('span');
+            avatar.className = 'nw-room-avatar nw-room-avatar--small';
+            avatar.setAttribute('aria-hidden', 'true');
+            const isMe = participant === room.localParticipant;
+            avatar.textContent = initials(isMe ? config.name : participant.name);
+            const who = document.createElement('span');
+            who.textContent = isMe ? `${config.name} (you)` : (participant.name || 'Guest');
+            const small = document.createElement('small');
+            const states = [isMe ? roleOf({ identity: me?.identity || '', attributes: participant.attributes }) : roleOf(participant)];
+            if (!participant.isMicrophoneEnabled) states.push('muted');
+            if (participant.isCameraEnabled) states.push('camera on');
+            small.textContent = states.join(' · ');
+            who.append(small);
+            item.append(avatar, who);
+            return item;
+        }));
+    }
+
+    function syncButtons() {
+        const connected = room.state === ConnectionState.Connected;
+        const local = room.localParticipant;
+        const toggles = {
+            mic: { on: connected && local.isMicrophoneEnabled, onLabel: 'Mute microphone', offLabel: 'Unmute microphone', onIcon: 'mic', offIcon: 'mic-off' },
+            cam: { on: connected && local.isCameraEnabled, onLabel: 'Turn camera off', offLabel: 'Turn camera on', onIcon: 'cam', offIcon: 'cam-off' },
+            screen: { on: connected && local.isScreenShareEnabled, onLabel: 'Stop sharing', offLabel: 'Share screen', onIcon: 'screen', offIcon: 'screen' },
+        };
+        for (const [name, state] of Object.entries(toggles)) {
+            const button = $(`[data-room-toggle="${name}"]`);
+            if (!button || button.getAttribute('aria-busy') === 'true') continue;
+            button.disabled = !connected;
+            // aria-pressed means "muted / off" for mic and camera, "sharing" for screen.
+            button.setAttribute('aria-pressed', String(name === 'screen' ? state.on : !state.on));
+            button.setAttribute('aria-label', state.on ? state.onLabel : state.offLabel);
+            setIcon(button, state.on ? state.onIcon : state.offIcon);
+        }
+    }
+
+    action($('[data-room-toggle="mic"]'), () => room.localParticipant.setMicrophoneEnabled(!room.localParticipant.isMicrophoneEnabled));
+    action($('[data-room-toggle="cam"]'), async () => {
+        await room.localParticipant.setCameraEnabled(!room.localParticipant.isCameraEnabled);
+        renderLocalTile();
+    });
+    action($('[data-room-toggle="screen"]'), async () => {
+        try {
+            await room.localParticipant.setScreenShareEnabled(!room.localParticipant.isScreenShareEnabled);
+        } catch {
+            // The person closed the browser's share picker; nothing to do.
+        }
+    });
+    action($('[data-action="leave"]'), () => room.disconnect());
+
+    // Side panel tabs.
+    $$('[data-panel-tab]').forEach((tab) => tab.addEventListener('click', () => openPanel(tab.dataset.panelTab)));
+    $$('[data-open-panel]').forEach((button) => button.addEventListener('click', () => openPanel(button.dataset.openPanel)));
+    function openPanel(name) {
+        $$('[data-panel-tab]').forEach((tab) => tab.setAttribute('aria-selected', String(tab.dataset.panelTab === name)));
+        $$('[data-panel]').forEach((pane) => show(pane, pane.dataset.panel === name));
+    }
+
+    // Clock since joining, and a warning five minutes before the scheduled end.
+    setInterval(() => {
+        if (!joinedAt) return;
+        const seconds = Math.floor((Date.now() - joinedAt) / 1000);
+        $('[data-clock]').textContent = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+        if (!endingWarned && config.endsAt - Date.now() <= 5 * 60 * 1000 && config.endsAt > Date.now()) {
+            endingWarned = true;
+            show($('[data-ending-warning]'));
+            setTimeout(() => show($('[data-ending-warning]'), false), 60 * 1000);
+        }
+    }, 1000);
+
+    const connectionLabel = {
+        [ConnectionState.Connecting]: 'Connecting…',
+        [ConnectionState.Connected]: 'Connected',
+        [ConnectionState.Reconnecting]: 'Reconnecting…',
+        [ConnectionState.SignalReconnecting]: 'Reconnecting…',
+        [ConnectionState.Disconnected]: 'Disconnected',
+    };
+
+    room
+        .on(RoomEvent.ConnectionStateChanged, (state) => {
+            $('[data-connection]').textContent = connectionLabel[state] || state;
+            show($('[data-reconnecting]'), state === ConnectionState.Reconnecting || state === ConnectionState.SignalReconnecting);
+            syncButtons();
+        })
+        .on(RoomEvent.ParticipantConnected, (participant) => { tileFor(participant); renderPeople(); })
+        .on(RoomEvent.ParticipantDisconnected, (participant) => {
+            root.querySelector(`[data-identity="${CSS.escape(participant.identity)}"]`)?.remove();
+            layout();
+            renderPeople();
+        })
+        .on(RoomEvent.TrackSubscribed, (track, _publication, participant) => {
+            const element = track.attach();
+            if (track.kind === Track.Kind.Video) {
+                const tile = tileFor(participant);
+                tile.querySelector('video')?.remove();
+                tile.prepend(element);
+            } else {
+                element.hidden = true;
+                root.append(element);
+            }
+        })
+        .on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((element) => element.remove()))
+        .on(RoomEvent.TrackMuted, () => { renderPeople(); syncButtons(); })
+        .on(RoomEvent.TrackUnmuted, () => { renderPeople(); syncButtons(); })
+        .on(RoomEvent.LocalTrackPublished, () => { renderLocalTile(); syncButtons(); })
+        .on(RoomEvent.LocalTrackUnpublished, () => { renderLocalTile(); syncButtons(); })
+        .on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+            const speaking = new Set(speakers.map((participant) => participant.identity));
+            $$('.nw-room-tile').forEach((tile) => tile.classList.toggle('is-speaking', !reducedMotion && speaking.has(tile.dataset.identity)));
+        })
+        .on(RoomEvent.Disconnected, () => {
+            // A join that never connected is cleaned up quietly: the lobby shows the error.
+            const wasInRoom = joinedAt !== null;
+            joinedAt = null;
+            if (!wasInRoom) {
+                syncButtons();
+                return;
+            }
+            $('[data-main]').replaceChildren($('[data-waiting]'));
+            $('[data-strip]').replaceChildren();
+            lobby.audio = null;
+            lobby.video = null;
+            show($('[data-live]'), false);
+            show($('[data-left]'));
+            syncButtons();
+        });
+
+    syncButtons();
+    window.addEventListener('beforeunload', () => { if (room.state !== ConnectionState.Disconnected) room.disconnect(); });
+}

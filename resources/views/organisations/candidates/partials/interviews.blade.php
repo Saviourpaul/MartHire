@@ -36,6 +36,9 @@
                 <section class="nw-review-panel" id="interview-panel-{{ $interview->id }}" aria-labelledby="interview-panel-heading-{{ $interview->id }}">
                     <h4 id="interview-panel-heading-{{ $interview->id }}">{{ __('Interview panel') }}</h4>
                     <p class="nw-hint">{{ __('Only the candidate and the people named here can join the room.') }}</p>
+                    @can('viewRoom', $interview)
+                        <p><a class="nw-button nw-button--primary nw-button--small" href="{{ route('organisations.interviews.room.show', $interview) }}">{{ __('Open interview room') }}</a></p>
+                    @endcan
                     <ul role="list">
                         @foreach ($interview->panelists as $panelist)
                             <li>
