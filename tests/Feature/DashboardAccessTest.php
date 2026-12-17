@@ -71,3 +71,20 @@ test('guests are redirected to login from any dashboard', function () {
     $this->get(route('organisations.dashboard'))->assertRedirect(route('login'));
     $this->get(route('client.dashboard'))->assertRedirect(route('login'));
 });
+
+test('an interviewer on a job can view the organisations dashboard', function () {
+    require_once dirname(__DIR__).'/Support/InterviewRoomHelpers.php';
+    [, , $application] = roomPlatformApplication(App\Enums\OrganizationPlan::Starter);
+    $interviewer = addOrganizationMember($application->organization, App\Enums\OrganizationRole::Interviewer)->user;
+    app(App\Support\OrganizationContext::class)->runInOrganization($application->organization, fn () => App\Models\JobPostMember::create([
+        'organization_id' => $application->organization_id, 'job_id' => $application->job_id, 'user_id' => $interviewer->id,
+    ]));
+
+    // Interviewers only see candidates who reached the interview stage; that
+    // filter must still work when the dashboard joins job_posts (which has its
+    // own status column).
+    $this->actingAs($interviewer)
+        ->get(route('organisations.dashboard'))
+        ->assertOk()
+        ->assertSee($application->job->title);
+});
