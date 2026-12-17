@@ -26,6 +26,11 @@ class PlanLimits
             : (OrganizationPlan::tryFrom((string) $organization->plan) ?? OrganizationPlan::Free);
     }
 
+    public function allows(Organization $organization, string $feature): bool
+    {
+        return $this->planFor($organization)->allows($feature);
+    }
+
     /** @return array{members: array{used: int, limit: ?int}, open_jobs: array{used: int, limit: ?int}, applicants_per_job_month: array{limit: ?int}} */
     public function usage(Organization $organization): array
     {

@@ -98,7 +98,10 @@ class OrganizationApplicationController extends Controller
         $relations = [
             'applicant',
             'job',
-            'interviews' => fn(HasMany $query): HasMany => $query->latest('start_at')
+            'interviews' => fn(HasMany $query): HasMany => $query->latest('start_at'),
+            // The named panel of each Marthire room interview (removed panelists stay in the log only).
+            'interviews.panelists' => fn(HasMany $query): HasMany => $query->active()->oldest('id'),
+            'interviews.panelists.user:id,first_name,last_name',
         ];
 
         if (Gate::allows('viewDocuments', $applicationForm)) {
@@ -125,6 +128,10 @@ class OrganizationApplicationController extends Controller
         }
 
         $applicationForm->load($relations);
+
+        foreach ($applicationForm->interviews as $interview) {
+            $interview->setRelation('applicationForm', $applicationForm);
+        }
 
         if ($canSendEmail) {
             foreach ($applicationForm->interviews as $interview) {

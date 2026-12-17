@@ -58,16 +58,26 @@
     </div>
     <fieldset class="nw-fieldset" x-show="interviewMode === 'online'" x-bind:disabled="interviewMode !== 'online'" @disabled($selectedMode !== 'online')>
         <legend class="nw-sr-only">{{ __('Online meeting') }}</legend>
-        <div class="nw-form-grid">
+        @php
+            $selectedPlatform = $fieldValue('platform', $interview?->platform?->value ?? 'google_meet');
+            $roomAvailable = (bool) ($interviewWorkspace['interview_room_available'] ?? false);
+        @endphp
+        <div class="nw-form-grid" x-data="{ platform: @js($selectedPlatform) }">
             <div class="nw-field">
                 <label class="nw-label" for="{{ $fieldId }}platform">{{ __('Meeting platform') }}</label>
-                <select class="nw-input" id="{{ $fieldId }}platform" name="platform" required>
-                    @foreach (InterviewPlatform::cases() as $platform)<option value="{{ $platform->value }}" @selected($fieldValue('platform', $interview?->platform?->value ?? 'google_meet') === $platform->value)>{{ $platform->label() }}</option>@endforeach
+                <select class="nw-input" id="{{ $fieldId }}platform" name="platform" x-model="platform" required @if (! $roomAvailable) aria-describedby="{{ $fieldId }}room-plan" @endif>
+                    @foreach (InterviewPlatform::cases() as $platform)
+                        <option value="{{ $platform->value }}" @selected($selectedPlatform === $platform->value) @disabled($platform->isBuiltInRoom() && ! $roomAvailable)>{{ $platform->label() }}@if ($platform->isBuiltInRoom() && ! $roomAvailable) ({{ __('Starter and Pro') }})@endif</option>
+                    @endforeach
                 </select>
+                @unless ($roomAvailable)
+                    <p class="nw-form-hint" id="{{ $fieldId }}room-plan">{{ __('The Marthire Interview Room is included in the Starter and Pro plans.') }}</p>
+                @endunless
             </div>
-            <div class="nw-field">
+            <p class="nw-form-hint" x-show="platform === @js(InterviewPlatform::Marthire->value)" x-cloak @if ($selectedPlatform !== InterviewPlatform::Marthire->value) style="display: none" @endif>{{ __('Marthire creates a private room and sends the candidate a signed link. Only the candidate and named panelists can join.') }}</p>
+            <div class="nw-field" x-show="platform !== @js(InterviewPlatform::Marthire->value)" @if ($selectedPlatform === InterviewPlatform::Marthire->value) style="display: none" @endif>
                 <label class="nw-label" for="{{ $fieldId }}link">{{ __('Meeting link') }}</label>
-                <input class="nw-input" type="url" id="{{ $fieldId }}link" name="meeting_link" value="{{ $fieldValue('meeting_link', $interview?->meeting_link) }}" maxlength="2000" placeholder="https://" required>
+                <input class="nw-input" type="url" id="{{ $fieldId }}link" name="meeting_link" value="{{ $fieldValue('meeting_link', $interview?->meeting_link) }}" maxlength="2000" placeholder="https://" required x-bind:disabled="platform === @js(InterviewPlatform::Marthire->value)" @disabled($selectedPlatform === InterviewPlatform::Marthire->value)>
             </div>
         </div>
     </fieldset>

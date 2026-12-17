@@ -80,6 +80,23 @@ class InterviewPolicy
             && $this->permissions->can($user, 'send_candidate_email', application: $interview->applicationForm);
     }
 
+    /** Name or remove panelists: whoever may change the interview, while it is an active room interview. */
+    public function managePanel(User $user, Interview $interview): bool
+    {
+        return $interview->usesBuiltInRoom() && $interview->status->isActive() && $this->update($user, $interview);
+    }
+
+    /**
+     * Join the room as an audited moderator without being named: Owners and HR
+     * Managers (manage_interviews) who can see the candidate. Joining itself
+     * is checked again, with the join window, when the room pass is issued.
+     */
+    public function moderate(User $user, Interview $interview): bool
+    {
+        return $interview->usesBuiltInRoom() && $interview->applicationForm !== null
+            && $this->permissions->can($user, 'manage_interviews', application: $interview->applicationForm);
+    }
+
     /**
      * Determine whether the user can delete the model.
      */
