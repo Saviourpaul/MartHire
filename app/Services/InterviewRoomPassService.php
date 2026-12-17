@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Enums\InterviewParticipantKind;
 use App\Models\Interview;
 use App\Models\InterviewParticipant;
-use App\Models\InterviewSession;
 use App\Models\User;
 use App\Services\VideoRoom\RoomGrant;
 use App\Services\VideoRoom\VideoRoomProvider;
@@ -73,11 +72,7 @@ class InterviewRoomPassService
 
     private function grant(Interview $interview, User $user, InterviewParticipant $participant, InterviewParticipantKind $kind, int $ttl): RoomGrant
     {
-        $name = match ($kind) {
-            InterviewParticipantKind::Candidate => trim($interview->applicationForm->first_name.' '.$interview->applicationForm->last_name),
-            InterviewParticipantKind::Moderator => trim($user->first_name.' '.$user->last_name).' '.__('(moderator)'),
-            default => trim($user->first_name.' '.$user->last_name),
-        };
+        $name = $this->access->displayName($user, $interview, $kind);
 
         $attributes = match ($kind) {
             InterviewParticipantKind::Candidate => ['kind' => 'candidate'],
@@ -89,6 +84,9 @@ class InterviewRoomPassService
             identity: $participant->identity,
             name: $name,
             ttlSeconds: $ttl,
+            // Chat goes through Laravel, which checks, saves and broadcasts it.
+            // Browsers may not publish data, so nobody can fake a message.
+            canPublishData: false,
             roomAdmin: $kind === InterviewParticipantKind::Moderator,
             attributes: $attributes,
         );

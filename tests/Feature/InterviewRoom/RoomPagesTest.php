@@ -1,12 +1,9 @@
 <?php
 
+use App\Enums\InterviewStatus;
 use App\Enums\OrganizationPlan;
 use App\Enums\OrganizationRole;
-use App\Models\CandidateMessage;
 use App\Models\Interview;
-use App\Models\JobPostMember;
-use App\Models\User;
-use App\Support\OrganizationContext;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 
@@ -16,25 +13,6 @@ beforeEach(function () {
     Queue::fake();
     Mail::fake();
 });
-
-/** A Pro room interview (10:00–11:00 Lagos, three days out), its people and the candidate's link. */
-function roomPage(): array
-{
-    [$owner, $applicant, $application] = roomPlatformApplication(OrganizationPlan::Pro);
-    test()->actingAs($owner)->post(route('organisations.interviews.store', $application), roomPlatformPayload())->assertSessionHasNoErrors();
-
-    return [$owner, $applicant, $application, Interview::withoutGlobalScopes()->sole(), roomLinkIn(CandidateMessage::withoutGlobalScopes()->sole()->rendered_body)];
-}
-
-function roomPageMember($application, OrganizationRole $role): User
-{
-    $user = addOrganizationMember($application->organization, $role)->user;
-    app(OrganizationContext::class)->runInOrganization($application->organization, fn () => JobPostMember::create([
-        'organization_id' => $application->organization_id, 'job_id' => $application->job_id, 'user_id' => $user->id,
-    ]));
-
-    return $user;
-}
 
 test('the host gets the lobby and room inside the join window, with media allowed on this page only', function () {
     [$owner, , , $interview] = roomPage();
@@ -129,7 +107,26 @@ test('the candidate workspace links the panel to the room, before and inside the
         ->assertDontSee($roomUrl, false);
 
     // A cancelled interview has no room to open.
-    $interview->forceFill(['status' => \App\Enums\InterviewStatus::Cancelled])->save();
+    $interview->forceFill(['status' => InterviewStatus::Cancelled])->save();
     $this->actingAs($owner)->get(route('organisations.candidates.show', $application))->assertOk()
         ->assertDontSee($roomUrl, false);
+});
+
+test('the panel room has chat and private notes; the candidate room has chat only', function () {
+    [$owner, $applicant, , $interview, $link] = roomPage();
+    $this->travelTo($interview->start_at->subMinutes(5));
+
+    $this->actingAs($owner)->get(route('organisations.interviews.room.show', $interview))->assertOk()
+        ->assertSee('data-panel="chat"', false)
+        ->assertSee('data-panel="notes"', false)
+        ->assertSee(route('organisations.interviews.room.chat.index', $interview), false)
+        ->assertSee(route('organisations.interviews.notes.update', $interview), false)
+        ->assertSee(__('Only you can see your notes. The candidate never does.'));
+
+    $this->actingAs($applicant)->get($link)->assertOk()
+        ->assertSee('data-panel="chat"', false)
+        ->assertSee(route('interviews.room.chat.index', $interview), false)
+        ->assertSee(__('Everyone in the room can see the chat, and it is saved with the interview.'))
+        ->assertDontSee('data-panel="notes"', false)
+        ->assertDontSee('/notes', false);
 });

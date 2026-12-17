@@ -7,6 +7,7 @@ use Agence104\LiveKit\AccessTokenOptions;
 use Agence104\LiveKit\RoomCreateOptions;
 use Agence104\LiveKit\RoomServiceClient;
 use Agence104\LiveKit\VideoGrant;
+use Livekit\DataPacket\Kind as DataPacket_Kind;
 use RuntimeException;
 use Twirp\Error as TwirpError;
 use Twirp\ErrorCode;
@@ -61,6 +62,11 @@ class LiveKitRoomProvider implements VideoRoomProvider
     public function closeRoom(string $room): void
     {
         $this->ignoreMissing(fn () => $this->rooms()->deleteRoom($room));
+    }
+
+    public function sendData(string $room, string $data, string $topic): void
+    {
+        $this->rooms()->sendData($room, $data, DataPacket_Kind::RELIABLE, [], $topic);
     }
 
     public function serverUrl(): string

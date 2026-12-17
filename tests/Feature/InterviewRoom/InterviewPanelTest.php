@@ -108,7 +108,7 @@ test('members who cannot change the interview cannot change its panel', function
 });
 
 test('the last host cannot be removed', function () {
-    [$owner, , , ] = scheduledRoomInterview();
+    [$owner] = scheduledRoomInterview();
 
     $this->actingAs($owner)->delete(route('organisations.interviews.panelists.destroy', InterviewPanelist::withoutGlobalScopes()->sole()))
         ->assertSessionHasErrors('panelist');

@@ -9,12 +9,12 @@ use App\Enums\InterviewPlatform;
 use App\Enums\InterviewStatus;
 use App\Models\Concerns\BelongsToOrganization;
 use App\Models\Scopes\OrganizationScope;
+use Carbon\CarbonImmutable;
 use Database\Factories\InterviewFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\URL;
 
 class Interview extends Model
@@ -63,6 +63,16 @@ class Interview extends Model
     public function panelists(): HasMany
     {
         return $this->hasMany(InterviewPanelist::class);
+    }
+
+    public function roomMessages(): HasMany
+    {
+        return $this->hasMany(InterviewRoomMessage::class);
+    }
+
+    public function notes(): HasMany
+    {
+        return $this->hasMany(InterviewNote::class);
     }
 
     public function canBeCompleted(): bool

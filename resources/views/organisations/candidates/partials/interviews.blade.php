@@ -39,6 +39,16 @@
                     @can('viewRoom', $interview)
                         <p><a class="nw-button nw-button--primary nw-button--small" href="{{ route('organisations.interviews.room.show', $interview) }}">{{ __('Open interview room') }}</a></p>
                     @endcan
+                    @can('viewNotes', $interview)
+                        @php $myNote = $interview->notes()->where('user_id', auth()->id())->first(); @endphp
+                        @if (filled($myNote?->body))
+                            <details class="nw-interview-notes">
+                                <summary>{{ __('Your private notes') }}</summary>
+                                <p class="nw-interview-notes__body">{{ $myNote->body }}</p>
+                                <p class="nw-hint">{{ __('Only you can see these notes.') }}</p>
+                            </details>
+                        @endif
+                    @endcan
                     <ul role="list">
                         @foreach ($interview->panelists as $panelist)
                             <li>

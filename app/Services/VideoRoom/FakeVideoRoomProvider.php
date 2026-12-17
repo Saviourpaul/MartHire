@@ -20,6 +20,12 @@ class FakeVideoRoomProvider implements VideoRoomProvider
     /** @var list<string> */
     public array $closed = [];
 
+    /** @var list<array{room: string, data: string, topic: string}> */
+    public array $data = [];
+
+    /** Makes sendData fail, as LiveKit might. */
+    public bool $failSendData = false;
+
     public function ensureRoom(string $room, int $maxParticipants, int $emptyTimeoutSeconds): void
     {
         $this->rooms[$room] ??= ['max_participants' => $maxParticipants, 'empty_timeout' => $emptyTimeoutSeconds];
@@ -41,6 +47,15 @@ class FakeVideoRoomProvider implements VideoRoomProvider
     {
         unset($this->rooms[$room]);
         $this->closed[] = $room;
+    }
+
+    public function sendData(string $room, string $data, string $topic): void
+    {
+        if ($this->failSendData) {
+            throw new \RuntimeException('The video service did not accept the message.');
+        }
+
+        $this->data[] = ['room' => $room, 'data' => $data, 'topic' => $topic];
     }
 
     public function serverUrl(): string

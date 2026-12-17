@@ -44,6 +44,8 @@
             data-version="{{ $version }}"
             data-kind="{{ $kind?->value }}"
             data-display-name="{{ $displayName }}"
+            data-chat-url="{{ $chatUrl }}"
+            @if ($notesUrl) data-notes-url="{{ $notesUrl }}" @endif
             data-ends-at="{{ $endsAt->toIso8601String() }}">
 
             {{-- Lobby: nothing asks for the camera or microphone until the person clicks. --}}
@@ -159,6 +161,10 @@
                             @unless ($isCandidate)
                                 <button type="button" role="tab" id="room-tab-people" aria-controls="room-pane-people" aria-selected="true" data-panel-tab="people">{{ __('People') }}</button>
                             @endunless
+                            <button type="button" role="tab" id="room-tab-chat" aria-controls="room-pane-chat" aria-selected="false" data-panel-tab="chat">{{ __('Chat') }}<span class="nw-room-count" data-chat-unread hidden><span class="sr-only">{{ __('New messages:') }}</span> <span data-chat-unread-count>0</span></span></button>
+                            @if ($notesUrl)
+                                <button type="button" role="tab" id="room-tab-notes" aria-controls="room-pane-notes" aria-selected="false" data-panel-tab="notes">{{ __('Notes') }}</button>
+                            @endif
                             <button type="button" role="tab" id="room-tab-details" aria-controls="room-pane-details" aria-selected="{{ $isCandidate ? 'true' : 'false' }}" data-panel-tab="details">{{ __('Details') }}</button>
                         </div>
                         @unless ($isCandidate)
@@ -167,6 +173,23 @@
                                 <p class="nw-room-note">{{ __('Only named panelists, the candidate and owners or HR managers (as moderators) can enter.') }}</p>
                             </div>
                         @endunless
+                        <div class="nw-room-pane nw-room-chat" id="room-pane-chat" role="tabpanel" aria-labelledby="room-tab-chat" data-panel="chat" hidden>
+                            <p class="nw-room-note">{{ __('Everyone in the room can see the chat, and it is saved with the interview.') }}</p>
+                            <ol class="nw-room-chat__log" data-chat-log aria-live="polite" aria-label="{{ __('Chat messages') }}"></ol>
+                            <form class="nw-room-chat__form" data-chat-form novalidate>
+                                <label class="sr-only" for="room-chat-input">{{ __('Message everyone') }}</label>
+                                <input class="nw-room-input" id="room-chat-input" data-chat-input type="text" maxlength="1000" autocomplete="off" placeholder="{{ __('Message everyone…') }}">
+                                <button type="submit" class="nw-room-ctl" data-chat-send>{{ __('Send') }}</button>
+                            </form>
+                            <p class="nw-room-error" data-chat-error role="alert" hidden></p>
+                        </div>
+                        @if ($notesUrl)
+                            <div class="nw-room-pane" id="room-pane-notes" role="tabpanel" aria-labelledby="room-tab-notes" data-panel="notes" hidden>
+                                <label class="nw-room-note" for="room-notes-input">{{ __('Only you can see your notes. The candidate never does.') }}</label>
+                                <textarea class="nw-room-input nw-room-notes" id="room-notes-input" data-notes-input maxlength="20000" rows="10"></textarea>
+                                <p class="nw-room-note" data-notes-status aria-live="polite"></p>
+                            </div>
+                        @endif
                         <div class="nw-room-pane" id="room-pane-details" role="tabpanel" aria-labelledby="room-tab-details" data-panel="details" @unless ($isCandidate) hidden @endunless>
                             <dl class="nw-room-details">
                                 <dt>{{ __('Role') }}</dt><dd>{{ $job?->title }}</dd>

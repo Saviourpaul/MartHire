@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Enums\CandidatePipelineStage;
 use App\Enums\InterviewPanelRole;
+use App\Enums\InterviewParticipantKind;
 use App\Models\ApplicationForm;
 use App\Models\Interview;
 use App\Models\User;
@@ -109,6 +110,60 @@ class InterviewPolicy
         return $interview->usesBuiltInRoom() && $interview->applicationForm !== null
             && ($this->permissions->can($user, 'manage_interviews', application: $interview->applicationForm)
                 || ($this->isHost($user, $interview) && $this->permissions->can($user, 'join_interviews', application: $interview->applicationForm)));
+    }
+
+    /**
+     * Read or send room chat: every join rule, and the person must be in the
+     * room that is open now (holding a pass, not removed).
+     */
+    public function chat(User $user, Interview $interview, ?int $version = null): Response
+    {
+        $decision = $this->join($user, $interview, $version);
+
+        if ($decision->denied()) {
+            return $decision;
+        }
+
+        return $this->access->activeParticipant($user, $interview) !== null
+            ? Response::allow()
+            : Response::deny(__('Join the room to use the chat.'));
+    }
+
+    /**
+     * Read your own private notes on an interview: named panelists and
+     * moderators only, before, during or after it. Never the candidate.
+     */
+    public function viewNotes(User $user, Interview $interview): Response
+    {
+        if (! $interview->usesBuiltInRoom()) {
+            return Response::denyAsNotFound();
+        }
+
+        if ($user->isApplicant()) {
+            return Response::deny();
+        }
+
+        if ($this->permissions->membership($user)?->organization_id !== $interview->organization_id) {
+            return Response::denyAsNotFound();
+        }
+
+        return in_array($this->access->kindFor($user, $interview), [InterviewParticipantKind::Panelist, InterviewParticipantKind::Moderator], true)
+            ? Response::allow()
+            : Response::deny(__('You are not on this interview\'s panel.'));
+    }
+
+    /** Change your notes: as viewNotes, on a plan that includes the room. Notes stay readable after a downgrade. */
+    public function writeNotes(User $user, Interview $interview): Response
+    {
+        $decision = $this->viewNotes($user, $interview);
+
+        if ($decision->denied()) {
+            return $decision;
+        }
+
+        return $this->planLimits->allows($interview->organization, 'interview_room')
+            ? Response::allow()
+            : Response::denyWithStatus(402, __('The Marthire Interview Room is included in the Starter and Pro plans.'));
     }
 
     /**
