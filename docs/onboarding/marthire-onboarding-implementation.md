@@ -2,7 +2,7 @@
 
 **Completed:** 2026-11-09
 
-**Plan:** [Marthire onboarding implementation plan](marthire-onboarding-implementation-plan.md)
+**Plan:** [Marthire onboarding implementation plan](../archive/plans/marthire-onboarding-implementation-plan.md)
 
 ## Delivered flow
 
@@ -57,11 +57,11 @@ The existing organization logo validation and public-media delivery are reused. 
 - Profile writes use `UpdateOrganizationSettingsRequest` and `OrganizationSettingsService`, preserving Owner checks, version checks, audit logging, logo cleanup, and organization-scoped broadcasts.
 - Invitations reuse the existing role enum, authorization, token hashing, duplicate handling, expiry, activity log, and notification service.
 - Public careers queries are explicitly limited to the route's organization and the public job scope. The existing external `careers_url` remains separate.
-- The frontend uses the repository's Blade/Tailwind/Alpine stack. Wizard behavior is in `resources/js/organization-onboarding.js`; it supports the live preview, team rows, keyboard-operable controls, validation feedback, and responsive layouts.
+- The frontend uses the repository's Blade/Tailwind/Alpine stack. Wizard behavior is in `resources/js/onboarding.js`; it supports the live preview, team rows, keyboard-operable controls, validation feedback, and responsive layouts.
 
 ## Main files
 
-- New: `OrganizationOnboardingProgress`, `OrganizationOnboardingService`, `OrganizationOnboardingController`, the batch invitation request, public career controller/views, onboarding views, `resources/js/organization-onboarding.js`, two migrations, and onboarding feature tests.
+- New: `OrganizationOnboardingProgress`, `OrganizationOnboardingService`, `OrganizationOnboardingController`, the batch invitation request, public career controller/views, onboarding views, `resources/js/onboarding.js`, two migrations, and onboarding feature tests.
 - Updated in the onboarding UI follow-up: registration now has one Google button whose signup intent follows the selected account type; organization dashboard and shared shell routes use an onboarding-completion gate; completion always returns to the organization dashboard.
 - Updated: registration and Google OAuth intent handling, organization provisioning/context middleware, team invitation acceptance, dashboard routing, organization settings validation/service/view, `PublicJobService`, Vite entry registration, routes, and responsive CSS.
 - Vite manifest paths in the app, guest, and public layouts now use the same lowercase `asset/marthire/build` path as `vite.config.js`. Windows path handling hid this mismatch locally; the fix prevents a case-sensitive production server from looking for a different manifest directory.

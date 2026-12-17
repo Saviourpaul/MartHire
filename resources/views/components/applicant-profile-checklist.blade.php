@@ -33,4 +33,10 @@
             </li>
         @endforeach
     </ul>
+
+    @if ($checklist['percent'] < 100)
+        <a class="nw-profile-checklist__guided" href="{{ route('applicant.onboarding.show') }}">
+            {{ __('Use guided setup') }} <x-icon name="arrow-right" />
+        </a>
+    @endif
 </section>

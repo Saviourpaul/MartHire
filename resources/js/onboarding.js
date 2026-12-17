@@ -1,6 +1,6 @@
 import { organizationImageUploadState } from "./organization-image-upload";
 
-export function registerOrganizationOnboarding(Alpine) {
+export function registerOnboarding(Alpine) {
     Alpine.data("organizationOnboarding", (initial = {}) => ({
         companyName: initial.companyName || "",
         about: initial.about || "",
@@ -54,6 +54,46 @@ export function registerOrganizationOnboarding(Alpine) {
             if (this.invitees.length > 1) this.invitees.splice(index, 1);
         },
     }));
+
+    // Applicant onboarding: comma/Enter separated skill tags posted as skills[].
+    Alpine.data("onboardingSkills", (initial = []) => ({
+        skills: Array.isArray(initial) ? initial.filter(Boolean) : [],
+        draft: "",
+        commit() {
+            this.draft.split(",").map((part) => part.trim()).filter(Boolean).forEach((skill) => {
+                const exists = this.skills.some((existing) => existing.toLowerCase() === skill.toLowerCase());
+                if (!exists && this.skills.length < 30) this.skills.push(skill.slice(0, 80));
+            });
+            this.draft = "";
+        },
+        keydown(event) {
+            if (event.key === "Enter" || event.key === ",") {
+                event.preventDefault();
+                this.commit();
+            } else if (event.key === "Backspace" && !this.draft && this.skills.length) {
+                this.skills.pop();
+            }
+        },
+        remove(index) {
+            this.skills.splice(index, 1);
+        },
+    }));
+
+    // Applicant onboarding: résumé picker with drag-and-drop.
+    Alpine.data("onboardingFile", () => ({
+        fileName: "",
+        dragging: false,
+        pick(event) {
+            this.fileName = event.target.files?.[0]?.name || "";
+        },
+        drop(event) {
+            this.dragging = false;
+            const files = event.dataTransfer?.files;
+            if (!files?.length) return;
+            this.$refs.file.files = files;
+            this.fileName = files[0].name;
+        },
+    }));
 }
 
 const jsonHeaders = {
@@ -90,9 +130,13 @@ function showValidationErrors(root, form, errors) {
 
     title.textContent = root.dataset.validationTitle || "Please review the highlighted fields.";
 
+    const seen = new Set();
     Object.entries(errors || {}).forEach(([key, fieldMessages]) => {
         const name = inputNameFromValidationKey(key);
         (Array.isArray(fieldMessages) ? fieldMessages : [fieldMessages]).filter(Boolean).forEach((message) => {
+            // Paired fields (e.g. country + country_code) can report the same sentence.
+            if (seen.has(message)) return;
+            seen.add(message);
             const item = document.createElement("li");
             item.dataset.onboardingErrorField = name;
             item.textContent = message;
@@ -110,7 +154,9 @@ function showValidationErrors(root, form, errors) {
         error.textContent = Array.isArray(fieldMessages) ? fieldMessages[0] : String(fieldMessages);
 
         const container = field.closest(".nw-field") || field.closest("fieldset") || field.parentElement;
-        container?.append(error);
+        const duplicate = Array.from(container?.querySelectorAll("[data-onboarding-async-error]") || [])
+            .some((existing) => existing.textContent === error.textContent);
+        if (!duplicate) container?.append(error);
     });
 
     feedback.hidden = false;
@@ -187,21 +233,17 @@ function updateProgress(payload) {
     const progress = document.querySelector("[data-onboarding-progress]");
     if (!progress) return;
 
+    const current = Number(payload.progressValue) || 1;
+    const max = Number(payload.progressMax) || 1;
     const label = progress.querySelector("[data-onboarding-progress-label]");
-    const fill = progress.querySelector("[data-onboarding-progress-fill]");
     if (label) label.textContent = payload.progressLabel || "";
-    if (fill) fill.style.width = `${Math.max(0, Math.min(100, Number(payload.progressPercent) || 0))}%`;
-    progress.setAttribute("aria-valuenow", String(payload.progressValue || 1));
-    progress.setAttribute("aria-valuemax", String(payload.progressMax || 1));
-}
-
-function updateStepper(payload) {
-    if (typeof payload.stepperHtml !== "string") return;
-
-    const parsed = new DOMParser().parseFromString(payload.stepperHtml, "text/html");
-    const next = parsed.querySelector("[data-onboarding-stepper]");
-    const current = document.querySelector("[data-onboarding-stepper]");
-    if (next && current) current.replaceWith(next);
+    progress.querySelectorAll("[data-onboarding-progress-segments] li").forEach((segment, index) => {
+        segment.classList.toggle("is-complete", index + 1 < current);
+        segment.classList.toggle("is-current", index + 1 === current);
+    });
+    progress.setAttribute("aria-valuenow", String(current));
+    progress.setAttribute("aria-valuemax", String(max));
+    if (payload.progressLabel) progress.setAttribute("aria-valuetext", payload.progressLabel);
 }
 
 function replaceStage(payload) {
@@ -216,7 +258,6 @@ function replaceStage(payload) {
 
     next.classList.add("is-entering");
     current.replaceWith(next);
-    updateStepper(payload);
     updateProgress(payload);
 
     const heading = next.querySelector("[data-onboarding-heading]");
@@ -233,13 +274,65 @@ function showInviteResults(root, payload) {
     notify(payload.message, payload.type || "warning");
 }
 
-export function initializeOrganizationOnboardingTransitions() {
+const onboardingRoots = "[data-organization-onboarding], [data-applicant-onboarding]";
+
+/**
+ * Applicant steps post to the existing profile endpoints (which answer JSON
+ * when asked); on success the browser moves to the next step page.
+ */
+async function submitApplicantStep(root, form, submitter) {
+    clearValidation(root);
+    setBusy(root, form, true);
+
+    const data = new FormData(form);
+    if (submitter?.name) data.set(submitter.name, submitter.value);
+
+    try {
+        const response = await fetch(form.action, {
+            method: (form.method || "POST").toUpperCase(),
+            body: data,
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: jsonHeaders,
+        });
+        const payload = await readJson(response);
+
+        if (response.status === 422) {
+            showValidationErrors(root, form, payload.errors || {});
+            return;
+        }
+        if (response.status === 409) {
+            notify(payload.message || "This step was updated elsewhere. The latest version is now shown.", "warning");
+            window.location.reload();
+            return;
+        }
+        if (!response.ok) throw new Error(payload.message || root.dataset.requestError || "The request failed.");
+
+        if (form.hasAttribute("data-onboarding-stay")) {
+            window.location.reload();
+        } else {
+            window.location.assign(form.dataset.onboardingNext || root.dataset.nextUrl);
+        }
+    } catch (error) {
+        notify(error?.message || root.dataset.requestError || "We could not save this step.", "error");
+        if (root.isConnected) setBusy(root, form, false);
+    }
+}
+
+export function initializeOnboardingTransitions() {
     if (!window.fetch || !window.DOMParser) return;
 
     document.addEventListener("submit", async (event) => {
         const form = event.target instanceof HTMLFormElement ? event.target : null;
-        const root = form?.closest("[data-organization-onboarding]");
+        const root = form?.closest(onboardingRoots);
         if (!form || !root || event.defaultPrevented || !form.checkValidity()) return;
+
+        if (root.matches("[data-applicant-onboarding]")) {
+            if (!form.hasAttribute("data-onboarding-async")) return;
+            event.preventDefault();
+            if (root.getAttribute("aria-busy") !== "true") await submitApplicantStep(root, form, event.submitter);
+            return;
+        }
 
         event.preventDefault();
         if (root.getAttribute("aria-busy") === "true") return;
@@ -295,7 +388,7 @@ export function initializeOrganizationOnboardingTransitions() {
     });
 
     const clearFieldError = (event) => {
-        const root = event.target.closest?.("[data-organization-onboarding]");
+        const root = event.target.closest?.(onboardingRoots);
         const fieldName = event.target.name;
         if (!root || !fieldName) return;
 

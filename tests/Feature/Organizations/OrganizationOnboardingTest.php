@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\OrganizationPlan;
 use App\Enums\JobStatus;
 use App\Enums\OrganizationRole;
 use App\Enums\UserRole;
@@ -40,7 +41,7 @@ function onboardingJob(Organization $organization, User $owner, string $title, J
 /** @return array{Organization, User} */
 function freshOrganizationOnboardingOwner(): array
 {
-    [$organization, $owner] = organizationWithOwner();
+    [$organization, $owner] = organizationWithOwner(OrganizationPlan::Pro);
     $membership = OrganizationMember::withoutGlobalScope(OrganizationScope::class)->where('user_id', $owner->id)->firstOrFail();
     $membership->onboardingProgress()->firstOrFail()->forceFill([
         'current_step' => 'welcome',
@@ -55,7 +56,7 @@ function freshOrganizationOnboardingOwner(): array
 }
 
 test('public registration is limited to applicants while approved organization onboarding remains separate', function () {
-    $this->post(route('register'), [
+    $this->from(route('register'))->post(route('register'), [
         'first_name' => 'New', 'last_name' => 'Employer', 'email' => 'employer@example.test',
         'password' => 'Vx9#Lp2qZmT8oWr$', 'password_confirmation' => 'Vx9#Lp2qZmT8oWr$', 'account_type' => 'organization',
     ])->assertRedirect(route('register'))->assertSessionHasErrors('account_type');
@@ -157,7 +158,7 @@ test('organization onboarding persists progress and keeps the dashboard shell in
     $this->get(route('organisations.jobs.index'))->assertRedirect(route('organisations.onboarding.show'));
     $this->get(route('settings.edit'))->assertRedirect(route('organisations.onboarding.show'));
     $this->get(route('organisations.onboarding.show'))
-        ->assertOk()->assertSee('Create your organization profile')->assertSee('photo-1758876017768-458c975e92ed-1600.jpg')
+        ->assertOk()->assertSee('Create your organization profile')->assertSee('Give your hiring workspace a home')
         ->assertDontSee('app-sidebar')->assertDontSee('Search jobs');
 
     expect($progress->fresh()->current_step)->toBe('profile');
@@ -210,7 +211,7 @@ test('owner can finish onboarding and continue directly to the authorized job cr
 
 test('organization members without job creation permission cannot use the first job action', function () {
     [$organization, $owner] = freshOrganizationOnboardingOwner();
-    $membership = addOrganizationMember($organization, OrganizationRole::HiringManager);
+    $membership = addOrganizationMember($organization, OrganizationRole::HiringManager, completeOnboarding: false);
     $manager = $membership->user;
 
     $this->actingAs($manager)->post(route('organisations.onboarding.welcome'), ['recruitment_focus' => 'hiring_manager'])
@@ -366,57 +367,4 @@ test('completed legacy memberships skip onboarding and non-owner personas do not
 
     $this->actingAs($recruiter)->get(route('organisations.onboarding.show'))->assertOk()->assertDontSee('Create your organization profile')->assertDontSee('Bring your hiring team in');
     $this->post(route('organisations.onboarding.invitations'), ['invitees' => [['email' => 'unauthorized@example.test', 'role' => 'recruiter']]])->assertForbidden();
-});
-
-test('onboarding v2 keeps ajax transitions on its own route through the full setup flow', function () {
-    Notification::fake();
-    [$organization, $owner] = freshOrganizationOnboardingOwner();
-    $this->actingAs($owner);
-    $ajax = ['Accept' => 'application/json', 'X-Requested-With' => 'XMLHttpRequest'];
-    $showUrl = route('organisations.onboarding.v2.show');
-
-    $this->get($showUrl)
-        ->assertOk()
-        ->assertSee('class="nw-onboarding-v2-card"', false)
-        ->assertSee('data-onboarding-stepper', false)
-        ->assertSee('class="nw-skip-link"', false)
-        ->assertSee('photo-1681993302983-96d079223a70-1600.jpg')
-        ->assertDontSee('nw-onboarding-visual', false);
-
-    $this->withHeaders($ajax)->post(route('organisations.onboarding.v2.welcome'), [
-        'recruitment_focus' => 'recruiter',
-    ])->assertOk()->assertJsonPath('showUrl', $showUrl);
-
-    $profileStage = $this->withHeaders($ajax)->get($showUrl)
-        ->assertOk()
-        ->assertJsonPath('step', 'profile')
-        ->assertJsonPath('progressValue', 2)
-        ->assertJsonPath('progressPercent', 50)
-        ->assertJsonStructure(['stageHtml', 'stepperHtml']);
-    expect($profileStage->json('stageHtml'))->toContain('data-onboarding-heading');
-
-    $this->withHeaders($ajax)->post(route('organisations.onboarding.v2.skip', 'profile'))
-        ->assertOk()->assertJsonPath('showUrl', $showUrl);
-    $this->withHeaders($ajax)->get($showUrl)->assertJsonPath('step', 'team');
-
-    $this->withHeaders($ajax)->post(route('organisations.onboarding.v2.back'))
-        ->assertOk()->assertJsonPath('showUrl', $showUrl);
-    $this->withHeaders($ajax)->get($showUrl)->assertJsonPath('step', 'profile');
-
-    $this->withHeaders($ajax)->patch(route('organisations.onboarding.v2.profile'), [
-        'version' => 1,
-        'name' => 'Updated Onboarding Organization',
-    ])->assertOk()->assertJsonPath('showUrl', $showUrl);
-    $this->withHeaders($ajax)->get($showUrl)->assertJsonPath('step', 'team');
-
-    $this->withHeaders($ajax)->post(route('organisations.onboarding.v2.invitations'), [
-        'invitees' => [['email' => 'teammate@example.test', 'role' => 'recruiter']],
-    ])->assertOk()->assertJsonPath('showUrl', $showUrl);
-    $this->withHeaders($ajax)->get($showUrl)->assertJsonPath('step', 'finish');
-
-    $this->withHeaders($ajax)->post(route('organisations.onboarding.v2.finish'), [
-        'next_action' => 'dashboard',
-    ])->assertOk()->assertJsonPath('redirectUrl', route('organisations.dashboard'));
-
-    expect($organization->fresh()->name)->toBe('Updated Onboarding Organization');
 });

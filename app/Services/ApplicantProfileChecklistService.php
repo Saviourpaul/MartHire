@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\User;
 use App\Models\ApplicantProfile;
-use App\Models\CandidateJobPreference;
 
 class ApplicantProfileChecklistService
 {
@@ -67,7 +66,7 @@ class ApplicantProfileChecklistService
     ): array {
         return [
             'resume' => ! $this->profiles->hasAvailableResume($profile),
-            'profile_image' => app(PublicMediaUrl::class)->url($user->profile_image_path) === null,
+            'profile_image' => ! app(ProfilePhotoStore::class)->exists($user->profile_image_path),
             'identification' => $this->profiles->availableIdentificationDocument($user) === null,
             'has_additional_fields' => false,
         ];

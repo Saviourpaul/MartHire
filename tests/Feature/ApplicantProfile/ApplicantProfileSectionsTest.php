@@ -19,7 +19,6 @@ test('applicant profile page shows all profile sections without the dashboard ch
         ->assertSee('About you')
         ->assertSee('Save changes')
         ->assertDontSee('Save about you')
-        ->assertSee('Resume')
         ->assertSee('Employment')
         ->assertSee('Education')
         ->assertSee('Skills')
@@ -41,6 +40,7 @@ test('applicant dashboard shows the profile checklist in its right sidebar', fun
     $this->actingAs($user)->get(route('client.dashboard'))
         ->assertOk()
         ->assertSee('data-live-table="client-dashboard"', false)
+        ->assertSee('profile-editor-resume-heading', false)
         ->assertSee('nw-dashboard-profile-sidebar', false)
         ->assertSee('Profile checklist')
         ->assertSee('0 of 6 complete');
@@ -272,4 +272,15 @@ test('applicants cannot edit another applicants employment record', function () 
     ])->assertNotFound();
 
     expect($employment->fresh()->company)->toBe('Private Company');
+});
+
+test('profile page renders saved employment and education records', function () {
+    $user = User::factory()->applicant()->create();
+    $this->actingAs($user)
+        ->post(route('profile.employments.store'), ['company' => 'Acme Records', 'title' => 'Support lead', 'start_date' => '2022-01-01', 'is_current' => '1'])
+        ->assertRedirect();
+    $this->post(route('profile.education.store'), ['institution' => 'State University', 'qualification' => 'BSc Records'])
+        ->assertRedirect();
+
+    $this->get(route('profile.edit'))->assertOk()->assertSee('Acme Records')->assertSee('BSc Records');
 });
