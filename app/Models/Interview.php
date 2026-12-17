@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\URL;
 
 class Interview extends Model
@@ -74,6 +75,21 @@ class Interview extends Model
             && $this->end_at->lessThanOrEqualTo(now());
     }
 
+    public function joinWindowOpensAt(): CarbonImmutable
+    {
+        return $this->start_at->subMinutes((int) config('interviews.room.join_early_minutes', 15));
+    }
+
+    public function joinWindowClosesAt(): CarbonImmutable
+    {
+        return $this->end_at->addMinutes((int) config('interviews.room.join_late_minutes', 30));
+    }
+
+    public function isInJoinWindow(): bool
+    {
+        return now()->betweenIncluded($this->joinWindowOpensAt(), $this->joinWindowClosesAt());
+    }
+
     /** Online in Marthire's own video room rather than an external meeting link. */
     public function usesBuiltInRoom(): bool
     {
@@ -89,7 +105,7 @@ class Interview extends Model
     {
         return URL::temporarySignedRoute(
             'interviews.room.show',
-            $this->end_at->addMinutes((int) config('interviews.room.join_late_minutes', 30)),
+            $this->joinWindowClosesAt(),
             ['interview' => $this->getKey(), 'version' => $this->version],
         );
     }

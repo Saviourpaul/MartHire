@@ -101,8 +101,9 @@ class OrganizationPermissions
             ->whereHas('job', fn (Builder $jobs): Builder => $this->scopeJobs($jobs, $user));
 
         if ($membership->role === OrganizationRole::Interviewer) {
+            // Qualified: callers may join job_posts, which has its own status column.
             $query->where(function (Builder $candidates): void {
-                $candidates->whereIn('status', [CandidatePipelineStage::Interview->value, CandidatePipelineStage::Selected->value])
+                $candidates->whereIn($candidates->getModel()->qualifyColumn('status'), [CandidatePipelineStage::Interview->value, CandidatePipelineStage::Selected->value])
                     ->orWhereHas('statusHistories', fn (Builder $history): Builder => $history->where('to_status', CandidatePipelineStage::Interview->value));
             });
         }

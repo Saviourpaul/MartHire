@@ -68,6 +68,10 @@ return [
             'ip' => ['max' => 20, 'decay' => 1],         // 20 / minute per IP
         ],
 
+        'room_pass' => [
+            'user' => ['max' => 20, 'decay' => 1],        // 20 / minute per person (rejoins, reconnects)
+        ],
+
         'application' => [
             'burst' => ['max' => 3, 'decay' => 1],       // 3 / minute per user
             'hourly' => ['max' => 10, 'decay' => 60],    // 10 / hour per user
