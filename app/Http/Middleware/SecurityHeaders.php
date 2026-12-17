@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\VideoRoom\VideoRoomProvider;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,12 +17,20 @@ class SecurityHeaders
         $response = $next($request);
 
         $csp = $this->buildCsp($request);
+        $permissions = 'camera=(), microphone=(), geolocation=()';
+
+        // The interview room pages alone may use the camera, microphone and screen
+        // capture, and connect to the video service.
+        if ($this->isRoomPage($request)) {
+            $permissions = 'camera=(self), microphone=(self), display-capture=(self), geolocation=()';
+            $csp = $this->roomCsp($csp);
+        }
 
         foreach ([
             'X-Content-Type-Options' => 'nosniff',
             'X-Frame-Options' => 'SAMEORIGIN',
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
-            'Permissions-Policy' => 'camera=(), microphone=(), geolocation=()',
+            'Permissions-Policy' => $permissions,
             'Content-Security-Policy' => $csp,
             'Cross-Origin-Opener-Policy' => 'same-origin',
             'Cross-Origin-Resource-Policy' => 'same-origin',
@@ -32,6 +41,26 @@ class SecurityHeaders
         }
 
         return $response;
+    }
+
+    private function isRoomPage(Request $request): bool
+    {
+        return $request->routeIs('interviews.room.show', 'organisations.interviews.room.show');
+    }
+
+    /**
+     * Adds the video service to the existing connect-src (browsers honour only the
+     * first copy of a directive) and allows local media and the SDK's workers.
+     */
+    private function roomCsp(string $csp): string
+    {
+        $host = parse_url(app(VideoRoomProvider::class)->serverUrl(), PHP_URL_HOST);
+
+        if ($host) {
+            $csp = preg_replace('/connect-src ([^;]*)/', "connect-src $1 wss://{$host} https://{$host}", $csp, 1);
+        }
+
+        return $csp."; media-src 'self' blob:; worker-src 'self' blob:";
     }
 
     private function buildCsp(Request $request): string

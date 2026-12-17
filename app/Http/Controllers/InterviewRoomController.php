@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\InterviewParticipantKind;
 use App\Models\Interview;
+use App\Services\InterviewRoomAccess;
 use App\Services\InterviewRoomPassService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,15 +18,57 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class InterviewRoomController extends Controller
 {
-    public function __construct(private InterviewRoomPassService $passes) {}
+    public function __construct(
+        private InterviewRoomPassService $passes,
+        private InterviewRoomAccess $access,
+    ) {}
 
+    /** The candidate's room page, from the signed link in the invitation. */
     public function candidate(Request $request, Interview $interview): Response
     {
-        abort_unless($interview->usesBuiltInRoom(), 404);
-        abort_unless((int) $request->query('version') === $interview->version, 410, __('This interview was changed. Use the link in your latest invitation.'));
+        abort_unless($request->user()->isApplicant(), 403);
 
-        // The lobby and room page arrive in Phase 1 slices 5–6.
-        abort(404);
+        return $this->page($request, $interview, (int) $request->query('version'), route('interviews.room.pass', $interview));
+    }
+
+    /** The panel's room page, from the workspace. */
+    public function employer(Request $request, Interview $interview): Response
+    {
+        abort_if($request->user()->isApplicant(), 403);
+
+        return $this->page($request, $interview, $interview->version, route('organisations.interviews.room.pass', $interview));
+    }
+
+    /** Before the room opens, the page says when to come back instead of refusing. */
+    private function page(Request $request, Interview $interview, int $version, string $passUrl): Response
+    {
+        Gate::authorize('viewRoom', [$interview, $version]);
+
+        $user = $request->user();
+        $timezone = $interview->timezone ?: config('app.timezone');
+        $application = $interview->applicationForm;
+        $kind = $this->access->kindFor($user, $interview);
+
+        return response()->view('interviews.room', [
+            'interview' => $interview,
+            'version' => $version,
+            'passUrl' => $passUrl,
+            'kind' => $kind,
+            'isCandidate' => $kind === InterviewParticipantKind::Candidate,
+            'displayName' => $kind === InterviewParticipantKind::Candidate
+                ? trim($application->first_name.' '.$application->last_name)
+                : trim($user->first_name.' '.$user->last_name),
+            'job' => $application->job()->withoutGlobalScopes()->first(),
+            'organizationName' => $interview->organization?->name,
+            'panelNames' => $interview->panelists()->active()->with('user:id,first_name,last_name')->get()
+                ->map(fn ($panelist) => trim($panelist->user?->first_name.' '.$panelist->user?->last_name))->filter()->values(),
+            'isOpen' => Gate::allows('join', [$interview, $version]),
+            'opensAt' => $interview->joinWindowOpensAt()->setTimezone($timezone),
+            'startsAt' => $interview->start_at->setTimezone($timezone),
+            'endsAt' => $interview->end_at->setTimezone($timezone),
+            'timezone' => $timezone,
+            'earlyMinutes' => (int) config('interviews.room.join_early_minutes', 15),
+        ])->header('Cache-Control', 'no-store, private');
     }
 
     public function candidatePass(Request $request, Interview $interview): JsonResponse
