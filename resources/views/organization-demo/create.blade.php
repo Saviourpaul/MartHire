@@ -2,7 +2,7 @@
     <section class="nw-demo-page" aria-labelledby="demo-title">
         <div class="nw-demo-page__inner">
             <div class="nw-demo-page__story">
-                <h1 id="demo-title">See how MartHire can work for your business</h1>
+                <h1 id="demo-title">See how Marthire can work for your business</h1>
                 <p>Explore a clearer way to manage candidates, interviews, and your hiring workflow from start to finish.</p>
                 <ul class="nw-demo-page__benefits">
                     <li><x-icon name="check" />Keep candidates and hiring activity in one workspace</li>

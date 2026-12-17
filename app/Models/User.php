@@ -5,7 +5,7 @@ namespace App\Models;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Services\EmailVerificationService;
-use App\Services\PublicMediaUrl;
+use App\Services\ProfilePhotoStore;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Builder;
@@ -173,21 +173,7 @@ class User extends Authenticatable implements MustVerifyEmail
             return asset('admin/assets/images/Avatar.png');
         }
 
-        $path = ltrim($this->profile_image_path, '/');
-
-        if (filter_var($path, FILTER_VALIDATE_URL)) {
-            return $path;
-        }
-
-        if (str_starts_with($path, 'storage/')) {
-            $path = substr($path, strlen('storage/'));
-        }
-
-        if (str_starts_with($path, 'public/')) {
-            $path = substr($path, strlen('public/'));
-        }
-
-        return app(PublicMediaUrl::class)->url($path)
+        return app(ProfilePhotoStore::class)->userUrl($this)
             ?? asset('admin/assets/images/Avatar.png');
     }
 

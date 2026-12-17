@@ -79,13 +79,19 @@ class GoogleAuthController extends Controller
                     // Local email was never verified: Google has now proved ownership.
                     // Preserve the existing account-linking policy of rotating a
                     // pre-registration password before activating the account.
-                    if (! $user->email_verified_at) {
+                    $unverified = ! $user->email_verified_at;
+                    if ($unverified) {
                         $update['password'] = Hash::make(Str::random(40));
                     }
 
                     $user->update($update);
+                    if ($unverified) {
+                        // Whoever registered this address before its owner proved it may still be
+                        // signed in: end every earlier session before the owner takes the account.
+                        $accounts->revoke($user);
+                    }
                 } else {
-                    $user = DB::transaction(function () use ($settings, $googleUser, $googleId, $email): User {
+                    $user = DB::transaction(function () use ($settings, $googleUser, $googleId, $email, $accounts): User {
                         $settings->lockRegistrationSettings();
                         $existing = User::query()->where('google_id', $googleId)->orWhere('email', $email)->lockForUpdate()->first();
                         if ($existing) {
@@ -93,10 +99,14 @@ class GoogleAuthController extends Controller
                                 throw ValidationException::withMessages(['email' => 'This email is already linked to another Google account.']);
                             }
                             $update = ['google_id' => $googleId];
-                            if (! $existing->email_verified_at) {
+                            $unverified = ! $existing->email_verified_at;
+                            if ($unverified) {
                                 $update['password'] = Hash::make(Str::random(40));
                             }
                             $existing->update($update);
+                            if ($unverified) {
+                                $accounts->revoke($existing); // as above: end sessions opened before the owner verified
+                            }
 
                             return $existing;
                         }
@@ -138,6 +148,7 @@ class GoogleAuthController extends Controller
             // Google supplied an email_verified=true claim. Use the same atomic
             // transition as verification by code so activation and the
             // one-time delayed welcome mail remain consistent across providers.
+            $isNewApplicant = $user->wasRecentlyCreated && $user->isApplicant();
             $user = $emailVerification->verifyTrustedEmail($user, $email);
 
             if (! $user) {
@@ -151,7 +162,10 @@ class GoogleAuthController extends Controller
             $request->session()->regenerate();
             $request->session()->put('auth.version', (int) $user->authentication_version);
 
-            return redirect()->intended(route('dashboard', absolute: false));
+            // Brand-new Google applicants start guided profile setup.
+            return redirect()->intended($isNewApplicant
+                ? route('applicant.onboarding.show', absolute: false)
+                : route('dashboard', absolute: false));
         } catch (ValidationException $exception) {
             return redirect()->route('login')->withErrors($exception->errors());
         } catch (InvalidStateException $exception) {

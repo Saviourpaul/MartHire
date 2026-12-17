@@ -25,6 +25,8 @@ class ApplicationForm extends Model
         'reference',
         'status',
         'submitted_at',
+        'consent_version',
+        'consented_at',
         'first_name',
         'middle_name',
         'last_name',
@@ -55,6 +57,7 @@ class ApplicationForm extends Model
         return [
             'status' => CandidatePipelineStage::class,
             'submitted_at' => 'datetime',
+            'consented_at' => 'datetime',
             'date_of_birth' => 'date',
             'reviewed_at' => 'datetime',
 

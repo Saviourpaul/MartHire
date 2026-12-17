@@ -65,7 +65,8 @@ Route::middleware('auth')->group(function () {
     Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])
         ->name('password.confirm');
 
-    Route::post('confirm-password', [ConfirmablePasswordController::class, 'store']);
+    Route::post('confirm-password', [ConfirmablePasswordController::class, 'store'])
+        ->middleware('throttle:password-confirm');
 
     Route::post('password/reset-link', [PasswordResetLinkController::class, 'storeForAuthenticatedUser'])
         ->middleware('throttle:password-reset')

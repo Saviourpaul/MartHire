@@ -21,3 +21,15 @@ test('AbuseGuard helpers fail open when the shared rate-limit store is unavailab
         ->and($guard->tokenLocked($token, 1))->toBeFalse()
         ->and(UnavailableCacheStore::$attempts)->toBeGreaterThan(0);
 });
+
+test('configured decay is in minutes and becomes a window in seconds', function () {
+    config([
+        'rate_limiting.limits.login.email_ip' => ['max' => 5, 'decay' => 1],
+        'rate_limiting.limits.application.hourly' => ['max' => 10, 'decay' => 60],
+    ]);
+    $guard = app(AbuseGuard::class);
+
+    expect($guard->limit('login.email_ip')->decaySeconds)->toBe(60)
+        ->and($guard->limit('login.email_ip')->maxAttempts)->toBe(5)
+        ->and($guard->limit('application.hourly')->decaySeconds)->toBe(3600);
+});

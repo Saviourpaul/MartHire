@@ -50,6 +50,11 @@ return [
             'ip' => ['max' => 10, 'decay' => 60],        // 10 / hour per IP (token reset submits)
         ],
 
+        'password_confirm' => [
+            'user' => ['max' => 5, 'decay' => 1],        // 5 / minute per signed-in user
+            'user_hourly' => ['max' => 20, 'decay' => 60], // 20 / hour per signed-in user
+        ],
+
         // Email verification limits are configured under config/auth.php
         // (auth.verification.*) and enforced alongside a database-backed resend
         // cooldown in the verification flow.

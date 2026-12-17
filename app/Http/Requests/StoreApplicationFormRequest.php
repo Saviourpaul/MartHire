@@ -83,6 +83,7 @@ class StoreApplicationFormRequest extends FormRequest
         $mustUploadIdentity = $savedIdentity === null;
 
         return [
+            'confirm' => ['accepted'],
             'profile_image' => [
                 Rule::requiredIf($profileRequirements['profile_image']),
                 'nullable',
@@ -174,8 +175,10 @@ class StoreApplicationFormRequest extends FormRequest
                 self::PROFILE_IMAGE_MAX_WIDTH,
                 self::PROFILE_IMAGE_MAX_HEIGHT,
             ),
+            'confirm.accepted' => 'Please tick this box to send your application.',
             'resume.required' => 'Upload your résumé / CV.',
             'screening_answers.*.required' => 'Answer this required screening question.',
+            'confirm.accepted' => 'Please tick this box to send your application.',
         ];
     }
 
