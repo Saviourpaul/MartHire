@@ -38,6 +38,9 @@
             ],
             __('Account') => [
                 ['label' => __('Profile'), 'href' => route('profile.edit'), 'icon' => 'user', 'active' => request()->routeIs('profile.*')],
+                ...($navOrganization && $navUser->can('manageBilling', $navOrganization) ? [[
+                    'label' => __('Billing'), 'href' => route('organisations.billing.show'), 'icon' => 'file', 'active' => request()->routeIs('organisations.billing.*'),
+                ]] : []),
                 ['label' => __('Notifications'), 'href' => route('notifications.index'), 'icon' => 'bell', 'active' => request()->routeIs('notifications.*')],
                 ['label' => __('Settings'), 'href' => route('settings.edit'), 'icon' => 'settings', 'active' => request()->routeIs('settings.*')],
                 ['label' => __('Help & support'), 'href' => url('/ContactUs'), 'icon' => 'help'],

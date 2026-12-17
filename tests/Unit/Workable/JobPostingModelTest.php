@@ -5,9 +5,8 @@ use App\Models\JobPosting;
 use App\Models\SyncRun;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 function jpCompany(string $slug = 'acme'): Company
 {

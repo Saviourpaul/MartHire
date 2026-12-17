@@ -20,13 +20,16 @@ beforeEach(function () {
     $model = new $countryClass;
     $schema = $model->getConnection()->getSchemaBuilder();
 
-    if (! $schema->hasTable($model->getTable())) {
-        $schema->create($model->getTable(), function (Blueprint $table) {
-            $table->id();
-            $table->string('iso2', 2)->unique();
-            $table->string('name');
-        });
-    }
+    // Replace the installed World countries table with this fixture's minimal schema.
+    $schema->disableForeignKeyConstraints();
+    $schema->dropIfExists($model->getTable());
+    $schema->enableForeignKeyConstraints();
+
+    $schema->create($model->getTable(), function (Blueprint $table) {
+        $table->id();
+        $table->string('iso2', 2)->unique();
+        $table->string('name');
+    });
 
     $model->newQuery()->updateOrCreate(['iso2' => 'NG'], ['name' => 'Nigeria']);
     $model->newQuery()->updateOrCreate(['iso2' => 'GB'], ['name' => 'United Kingdom']);
@@ -412,4 +415,21 @@ test('organization users see a Jobs link in navigation', function () {
 
     $this->actingAs($owner)->get(route('organisations.dashboard'))
         ->assertOk()->assertSee(route('organisations.jobs.index'), false);
+});
+
+test('publishing a job beyond the plan open-job limit is refused but saving a draft still works', function () {
+    [$organization, $owner] = organizationWithOwner();
+    createOrgJob($organization, $owner, ['title' => 'Open One']);
+    createOrgJob($organization, $owner, ['title' => 'Open Two']);
+    $draft = createOrgJob($organization, $owner, ['title' => 'Waiting Draft', 'status' => JobStatus::Draft]);
+
+    $this->actingAs($owner)->post(route('organisations.jobs.store'), jobPayload(['action' => 'publish']))
+        ->assertSessionHasErrors('status');
+    $this->actingAs($owner)->post(route('organisations.jobs.store'), jobPayload(['action' => 'save_draft']))
+        ->assertSessionHasNoErrors();
+    $this->actingAs($owner)->patch(route('organisations.jobs.update', $draft), jobPayload(['action' => 'publish']))
+        ->assertSessionHasErrors('status');
+
+    expect(Job::withoutGlobalScope(OrganizationScope::class)->where('organization_id', $organization->id)->where('status', JobStatus::Open->value)->count())->toBe(2)
+        ->and($draft->fresh()->status)->toBe(JobStatus::Draft);
 });

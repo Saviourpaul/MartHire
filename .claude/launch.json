@@ -1,0 +1,34 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "nearbyworks",
+      "runtimeExecutable": "php",
+      "runtimeArgs": [
+        "artisan",
+        "serve",
+        "--host=127.0.0.1",
+        "--port=8000"
+      ],
+      "port": 8000
+    },
+    {
+      "name": "showcase",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "set APP_ENV=showcase&& php artisan serve --env=showcase --host=127.0.0.1 --port=8010"
+      ],
+      "port": 8010
+    },
+    {
+      "name": "local-review",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "cd public&& set RATE_LIMIT_STORE=array&& set REDIS_HOST=127.0.0.1&& set REDIS_PORT=6399&& set BROADCAST_CONNECTION=null&& php -S 127.0.0.1:8011 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php"
+      ],
+      "port": 8011
+    }
+  ]
+}

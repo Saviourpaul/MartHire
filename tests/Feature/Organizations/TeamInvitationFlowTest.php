@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\OrganizationPlan;
 use App\Enums\OrganizationRole;
 use App\Enums\TeamInvitationStatus;
 use App\Models\Organization;
@@ -43,7 +44,7 @@ function captureInvitationToken(OrganizationTeamService $service, Organization $
 }
 
 test('an invited new person can view and accept the invitation', function () {
-    [$organization, $owner] = organizationWithOwner();
+    [$organization, $owner] = organizationWithOwner(OrganizationPlan::Pro);
     $invitation = captureInvitationToken(app(OrganizationTeamService::class), $organization, $owner, 'brandnew@example.com', OrganizationRole::Recruiter);
 
     $this->get(route('team-invitations.show', $invitation['token']))->assertOk()->assertSee('brandnew@example.com');
@@ -58,7 +59,7 @@ test('an invited new person can view and accept the invitation', function () {
 });
 
 test('an invited existing organization member can accept and is logged in', function () {
-    [$organization, $owner] = organizationWithOwner();
+    [$organization, $owner] = organizationWithOwner(OrganizationPlan::Pro);
     $invitee = User::factory()->organization()->create();
     $invitation = captureInvitationToken(app(OrganizationTeamService::class), $organization, $owner, $invitee->email, OrganizationRole::Recruiter);
 
@@ -74,7 +75,7 @@ test('an invited existing organization member can accept and is logged in', func
 });
 
 test('declining an invitation marks it declined', function () {
-    [$organization, $owner] = organizationWithOwner();
+    [$organization, $owner] = organizationWithOwner(OrganizationPlan::Pro);
     $invitee = User::factory()->organization()->create();
     $invitation = captureInvitationToken(app(OrganizationTeamService::class), $organization, $owner, $invitee->email, OrganizationRole::Recruiter);
 
@@ -84,7 +85,7 @@ test('declining an invitation marks it declined', function () {
 });
 
 test('a wrong-email accept attempt is rejected', function () {
-    [$organization, $owner] = organizationWithOwner();
+    [$organization, $owner] = organizationWithOwner(OrganizationPlan::Pro);
     $otherUser = User::factory()->organization()->create();
     $invitation = captureInvitationToken(app(OrganizationTeamService::class), $organization, $owner, 'target@example.com', OrganizationRole::Recruiter);
 
@@ -92,7 +93,7 @@ test('a wrong-email accept attempt is rejected', function () {
 });
 
 test('an expired invitation cannot be accepted', function () {
-    [$organization, $owner] = organizationWithOwner();
+    [$organization, $owner] = organizationWithOwner(OrganizationPlan::Pro);
     $invitee = User::factory()->organization()->create();
     $invitation = captureInvitationToken(app(OrganizationTeamService::class), $organization, $owner, $invitee->email, OrganizationRole::Recruiter);
     $invitation['model']->update(['expires_at' => now()->subDay()]);

@@ -18,13 +18,13 @@ use App\Support\OrganizationContext;
 use App\Support\OrganizationPermissions;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\View\FileViewFinder;
 use Illuminate\View\View as ViewInstance;
 
 class AppServiceProvider extends ServiceProvider
@@ -47,6 +47,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // N+1 guard: the suite fails on any lazy-loaded relation in a multi-row
+        // result, so new N+1 queries surface in tests instead of in production.
+        Model::preventLazyLoading($this->app->runningUnitTests());
+
         // Register mail view namespace for email templates
         $this->app->make('view')->getFinder()->addNamespace('mail', [
             resource_path('views/vendor/mail/html'),
@@ -94,8 +98,9 @@ class AppServiceProvider extends ServiceProvider
         View::composer('components.layout', function (ViewInstance $view): void {
             $context = app(OrganizationContext::class);
             $user = request()->user();
+            // InitializeOrganizationContext already loaded the memberships for this request.
             $memberships = $user?->isOrganization()
-                ? OrganizationMember::withoutGlobalScope(OrganizationScope::class)->with('organization')
+                ? request()->attributes->get('organizationMemberships') ?? OrganizationMember::withoutGlobalScope(OrganizationScope::class)->with('organization')
                     ->where('user_id', $user->id)->where('status', 'active')->orderBy('id')->get()
                 : collect();
             $view->with([

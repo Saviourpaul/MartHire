@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\OrganizationPlan;
 use App\Enums\OrganizationMemberStatus;
 use App\Enums\OrganizationRole;
 use App\Models\OrganizationMember;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\Notification;
 beforeEach(fn () => $this->withoutMiddleware(ThrottleRequests::class));
 
 test('a recruiter cannot view or manage the hiring team', function () {
-    [$organization, $owner] = organizationWithOwner();
+    [$organization, $owner] = organizationWithOwner(OrganizationPlan::Pro);
     $recruiterMember = addOrganizationMember($organization, OrganizationRole::Recruiter);
     $otherMember = addOrganizationMember($organization, OrganizationRole::HiringManager);
 
@@ -26,7 +27,7 @@ test('a recruiter cannot view or manage the hiring team', function () {
 
 test('an owner can invite a new teammate', function () {
     Notification::fake();
-    [$organization, $owner] = organizationWithOwner();
+    [$organization, $owner] = organizationWithOwner(OrganizationPlan::Pro);
 
     $this->actingAs($owner)
         ->post(route('organisations.team.invitations.store'), ['email' => 'teammate@example.com', 'role' => 'recruiter'])
@@ -37,7 +38,7 @@ test('an owner can invite a new teammate', function () {
 });
 
 test('an hr manager cannot invite someone as owner', function () {
-    [$organization, $owner] = organizationWithOwner();
+    [$organization, $owner] = organizationWithOwner(OrganizationPlan::Pro);
     $hr = addOrganizationMember($organization, OrganizationRole::HrManager)->user;
 
     $this->actingAs($hr)
@@ -46,7 +47,7 @@ test('an hr manager cannot invite someone as owner', function () {
 });
 
 test('an owner can change a member role and status', function () {
-    [$organization, $owner] = organizationWithOwner();
+    [$organization, $owner] = organizationWithOwner(OrganizationPlan::Pro);
     $member = addOrganizationMember($organization, OrganizationRole::Recruiter);
 
     $this->actingAs($owner)
@@ -58,7 +59,7 @@ test('an owner can change a member role and status', function () {
 });
 
 test('an owner can remove a member', function () {
-    [$organization, $owner] = organizationWithOwner();
+    [$organization, $owner] = organizationWithOwner(OrganizationPlan::Pro);
     $member = addOrganizationMember($organization, OrganizationRole::Recruiter);
 
     $this->actingAs($owner)
@@ -69,7 +70,7 @@ test('an owner can remove a member', function () {
 });
 
 test('organization users see a Team link in navigation', function () {
-    [$organization, $owner] = organizationWithOwner();
+    [$organization, $owner] = organizationWithOwner(OrganizationPlan::Pro);
 
     $this->actingAs($owner)
         ->get(route('organisations.dashboard'))
@@ -79,7 +80,7 @@ test('organization users see a Team link in navigation', function () {
 
 test('the team page lists members and pending invitations', function () {
     Notification::fake();
-    [$organization, $owner] = organizationWithOwner();
+    [$organization, $owner] = organizationWithOwner(OrganizationPlan::Pro);
     $member = addOrganizationMember($organization, OrganizationRole::Recruiter);
     $this->actingAs($owner)->post(route('organisations.team.invitations.store'), ['email' => 'pending@example.com', 'role' => 'interviewer']);
 
@@ -91,7 +92,7 @@ test('the team page lists members and pending invitations', function () {
 });
 
 test('the sole active owner cannot be demoted or removed', function () {
-    [$organization, $owner] = organizationWithOwner();
+    [$organization, $owner] = organizationWithOwner(OrganizationPlan::Pro);
     $ownerMembership = OrganizationMember::withoutGlobalScope(OrganizationScope::class)
         ->where('organization_id', $organization->id)->where('user_id', $owner->id)->first();
 

@@ -18,8 +18,9 @@ import { initializeAlerts } from './alerts';
 import { initializeLiveTables } from './live-tables';
 import { registerTableActionMenu } from './table-actions';
 import { createDeferredPhoneInitializer } from './deferred-phone';
-import { initializeOrganizationOnboardingTransitions, registerOrganizationOnboarding } from './organization-onboarding';
+import { initializeOnboardingTransitions, registerOnboarding } from './onboarding';
 import { registerOrganizationImageUpload } from './organization-image-upload';
+import { initializeMotion } from './motion';
 
 /**
  * x-collapse directive for smooth height transitions on disclosure content
@@ -124,10 +125,10 @@ registerCandidateReview(Alpine);
 registerInterviewEmailTemplatePicker(Alpine);
 registerOrganizationEmailTemplateStudio(Alpine);
 registerAdminUserDocumentViewer(Alpine);
-registerOrganizationOnboarding(Alpine);
+registerOnboarding(Alpine);
 registerOrganizationImageUpload(Alpine);
 registerTableActionMenu(Alpine);
-initializeOrganizationOnboardingTransitions();
+initializeOnboardingTransitions();
 initializeAlerts();
 initializeRealtimeWorkspaces({ notificationSound: initializeNotificationSound() });
 
@@ -504,6 +505,8 @@ async function startApplication() {
         }
     }
     Alpine.start();
+    // After Alpine so x-show/x-cloak state is settled when measuring what is on screen.
+    initializeMotion();
     initializeLiveTables({ Alpine });
 }
 startApplication();

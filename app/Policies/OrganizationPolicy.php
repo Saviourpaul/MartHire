@@ -21,6 +21,11 @@ class OrganizationPolicy
         return $this->manageTeam($user, $organization);
     }
 
+    public function manageBilling(User $user, Organization $organization): bool
+    {
+        return $organization->id === $this->context->organizationId() && $this->permissions->can($user, 'manage_billing');
+    }
+
     public function update(User $user, Organization $organization): bool
     {
         return $organization->id === $this->context->organizationId() && $this->permissions->can($user, 'hiring_settings');

@@ -8,9 +8,11 @@ use App\Http\Controllers\Admin\PlatformSettingsController;
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\ApplicationDocumentDownloadController;
 use App\Http\Controllers\ApplicationDocumentPreviewController;
+use App\Http\Controllers\ApplicantOnboardingController;
 use App\Http\Controllers\ApplicantProfileController;
 use App\Http\Controllers\ClientDashboardController;
 use App\Http\Controllers\CandidateJobPreferenceController;
+use App\Http\Controllers\SecurityChallengeController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InterviewResponseController;
@@ -19,6 +21,7 @@ use App\Http\Controllers\JobController;
 use App\Http\Controllers\JobTeamController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\OrganizationBillingController;
 use App\Http\Controllers\OrganizationApplicationController;
 use App\Http\Controllers\OrganizationDashboardController;
 use App\Http\Controllers\OrganizationDemoRequestController;
@@ -30,6 +33,7 @@ use App\Http\Controllers\OrganizationInterviewController;
 use App\Http\Controllers\OrganizationSettingsController;
 use App\Http\Controllers\OrganizationTeamController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\PublicMediaController;
 use App\Http\Controllers\PublicJobController;
 use App\Http\Controllers\PublicOrganizationCareerController;
@@ -139,6 +143,10 @@ Route::post('workable-jobs/{id}/apply', [WorkableJobController::class, 'store'])
 Route::post('webhooks/workable', [WorkableWebhookController::class, 'handle'])
     ->name('webhooks.workable');
 
+// Polar billing webhooks: Standard Webhooks signature checked by PolarSignatureValidator,
+// stored in webhook_calls and processed by ProcessPolarWebhook on the queue.
+Route::webhooks('webhooks/polar', 'polar');
+
 // Public, token-based: reachable whether or not the invited person already
 // has an account. InitializeOrganizationContext special-cases this prefix.
 Route::get('team-invitations/{token}', [TeamInvitationController::class, 'show'])->name('team-invitations.show');
@@ -161,17 +169,25 @@ Route::middleware(['auth', 'verified', 'active.account', 'throttle:downloads'])-
     Route::get('application-documents/{applicationDocument}/download', ApplicationDocumentDownloadController::class)->name('application-documents.download');
 });
 
+// Profile photos are personal data: never on the public media endpoint.
+Route::middleware(['auth', 'verified', 'active.account'])->group(function () {
+    Route::get('profile-photos/users/{user}', [ProfilePhotoController::class, 'user'])
+        ->whereNumber('user')->name('profile-photos.user');
+    Route::get('profile-photos/applications/{applicationForm}', [ProfilePhotoController::class, 'application'])
+        ->name('profile-photos.application');
+});
+
 // Generic entry point: every login/registration/verification redirect keeps
 // using route('dashboard'); it just forwards each role to its own dashboard.
 Route::get('/dashboard', DashboardController::class)
     ->middleware(['auth', 'verified'])->name('dashboard');
 
-Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'verified', 'active.account', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
     Route::get('dashboard/analytics', [AdminDashboardController::class, 'analytics'])->name('dashboard.analytics');
     Route::get('dashboard/active-users', [AdminDashboardController::class, 'activeUsers'])->name('dashboard.active-users');
 
-    Route::middleware(['active.account', 'can:demo_requests.review'])->prefix('demo-requests')->name('demo-requests.')->group(function () {
+    Route::middleware('can:demo_requests.review')->prefix('demo-requests')->name('demo-requests.')->group(function () {
         Route::get('/', [AdminOrganizationDemoRequestController::class, 'index'])->name('index');
         Route::get('{demoRequest}', [AdminOrganizationDemoRequestController::class, 'show'])->whereNumber('demoRequest')->name('show');
         Route::post('{demoRequest}/claim', [AdminOrganizationDemoRequestController::class, 'claim'])->whereNumber('demoRequest')->name('claim');
@@ -209,13 +225,13 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::post('users', [UserManagementController::class, 'store'])->name('users.store');
     Route::patch('users/{user}', [UserManagementController::class, 'update'])->name('users.update');
     Route::get('users/{user}/applicant-resume/preview', [UserManagementController::class, 'previewApplicantResume'])
-        ->whereNumber('user')->middleware(['active.account', 'throttle:downloads'])->name('users.applicant-resume.preview');
+        ->whereNumber('user')->middleware('throttle:downloads')->name('users.applicant-resume.preview');
     Route::get('users/{user}/applicant-resume', [UserManagementController::class, 'downloadApplicantResume'])
-        ->whereNumber('user')->middleware(['active.account', 'throttle:downloads'])->name('users.applicant-resume.download');
+        ->whereNumber('user')->middleware('throttle:downloads')->name('users.applicant-resume.download');
     Route::get('users/{user}/identification-document/preview', [UserManagementController::class, 'previewIdentificationDocument'])
-        ->whereNumber('user')->middleware(['active.account', 'throttle:downloads'])->name('users.identification-document.preview');
+        ->whereNumber('user')->middleware('throttle:downloads')->name('users.identification-document.preview');
     Route::get('users/{user}/identification-document', [UserManagementController::class, 'downloadIdentificationDocument'])
-        ->whereNumber('user')->middleware(['active.account', 'throttle:downloads'])->name('users.identification-document.download');
+        ->whereNumber('user')->middleware('throttle:downloads')->name('users.identification-document.download');
     Route::post('users/{user}/suspend', [UserManagementController::class, 'suspend'])->name('users.suspend');
     Route::post('users/{user}/activate', [UserManagementController::class, 'activate'])->name('users.activate');
     Route::delete('users/{user}', [UserManagementController::class, 'destroy'])->withTrashed()->name('users.destroy');
@@ -232,16 +248,6 @@ Route::middleware(['auth', 'verified', 'role:organization', 'organization.onboar
         Route::post('back', [OrganizationOnboardingController::class, 'back'])->name('back');
         Route::post('finish', [OrganizationOnboardingController::class, 'finish'])->name('finish');
 
-        // Onboarding v2 (spike) - single-column wizard
-        Route::prefix('v2')->name('v2.')->group(function () {
-            Route::get('/', [OrganizationOnboardingController::class, 'showV2'])->name('show');
-            Route::post('welcome', [OrganizationOnboardingController::class, 'saveWelcome'])->name('welcome');
-            Route::patch('profile', [OrganizationOnboardingController::class, 'saveProfile'])->name('profile');
-            Route::post('invitations', [OrganizationOnboardingController::class, 'inviteTeam'])->middleware('throttle:team-invitations')->name('invitations');
-            Route::post('skip/{step}', [OrganizationOnboardingController::class, 'skip'])->whereIn('step', ['profile', 'team'])->name('skip');
-            Route::post('back', [OrganizationOnboardingController::class, 'back'])->name('back');
-            Route::post('finish', [OrganizationOnboardingController::class, 'finish'])->name('finish');
-        });
     });
     Route::get('dashboard', [OrganizationDashboardController::class, 'index'])->name('dashboard');
     Route::get('dashboard/analytics', [OrganizationDashboardController::class, 'analytics'])->name('dashboard.analytics');
@@ -272,6 +278,17 @@ Route::middleware(['auth', 'verified', 'role:organization', 'organization.onboar
         });
     });
 
+    // Plan and subscription: OrganizationPolicy::manageBilling gates every action.
+    Route::middleware('active.account')->prefix('billing')->name('billing.')->group(function () {
+        Route::get('/', [OrganizationBillingController::class, 'show'])->name('show');
+        Route::post('checkout', [OrganizationBillingController::class, 'checkout'])->middleware('throttle:10,1')->name('checkout');
+        Route::post('portal', [OrganizationBillingController::class, 'portal'])->middleware('throttle:10,1')->name('portal');
+        // Plan changes on the existing Polar subscription (Update Subscription), never a second checkout.
+        Route::get('change', [OrganizationBillingController::class, 'confirmChange'])->name('change.confirm');
+        Route::post('change', [OrganizationBillingController::class, 'change'])->middleware('throttle:10,1')->name('change');
+        Route::post('change/cancel', [OrganizationBillingController::class, 'cancelChange'])->middleware('throttle:10,1')->name('change.cancel');
+    });
+
     // Hiring team roster: OrganizationPolicy::manageTeam gates every action.
     Route::get('team', [OrganizationTeamController::class, 'index'])->name('team.index');
     Route::post('team/invitations', [OrganizationTeamController::class, 'storeInvitation'])
@@ -290,6 +307,12 @@ Route::middleware(['auth', 'verified', 'role:organization', 'organization.onboar
     Route::patch('jobs/{job}', [JobController::class, 'update'])->name('jobs.update');
     Route::post('jobs/{job}/close', [JobController::class, 'close'])->name('jobs.close');
     Route::delete('jobs/{job}', [JobController::class, 'destroy'])->name('jobs.destroy');
+});
+
+// Guided first-run setup for applicants; each step saves through the profile endpoints below.
+Route::middleware(['auth', 'verified', 'active.account', 'role:applicant'])->prefix('onboarding')->name('applicant.onboarding.')->group(function () {
+    Route::get('{step?}', [ApplicantOnboardingController::class, 'show'])
+        ->whereIn('step', ApplicantOnboardingController::STEPS)->name('show');
 });
 
 Route::middleware(['auth', 'verified', 'role:applicant'])->prefix('client')->name('client.')->group(function () {
@@ -323,6 +346,9 @@ Route::middleware(['auth', 'organization.onboarding.complete'])->group(function 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    // Google-only accounts have no password; sensitive actions are confirmed by an emailed code.
+    Route::post('/security-challenges', [SecurityChallengeController::class, 'store'])
+        ->middleware(['verified', 'active.account'])->name('security-challenges.store');
     Route::middleware(['verified', 'active.account', 'role:applicant'])->prefix('profile')->name('profile.')->group(function () {
         Route::patch('details', [ApplicantProfileController::class, 'updateDetails'])->name('details.update');
         Route::patch('skills', [ApplicantProfileController::class, 'updateSkills'])->name('skills.update');

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\ApplicationDocumentType;
 use App\Enums\CandidatePipelineStage;
 use App\Enums\JobScreeningQuestionType;
+use App\Services\Billing\PlanLimits;
 use App\Models\ApplicantProfile;
 use App\Models\ApplicationDocument;
 use App\Models\ApplicationForm;
@@ -31,7 +32,9 @@ class ApplicationFormService
     public function __construct(
         private PipelineTransitionService $pipelineTransitions,
         private WorkflowNotificationService $notifications,
-        private ApplicantProfileService $profiles
+        private ApplicantProfileService $profiles,
+        private ProfilePhotoStore $photos,
+        private PlanLimits $planLimits,
     ) {}
 
     /**
@@ -47,11 +50,17 @@ class ApplicationFormService
 
         try {
             $application = DB::transaction(function () use ($job, $applicant, $data, &$storedFiles, &$newProfileImagePath): ApplicationForm {
-                $currentJob = Job::query()->sharedLock()->findOrFail($job->id);
+                // Exclusive lock: submissions to one job are checked one at a time, so two at once cannot both
+                // pass the monthly applicant cap (a shared lock lets them read the same count).
+                $currentJob = Job::query()->lockForUpdate()->findOrFail($job->id);
                 $currentJob->load('screeningQuestions');
 
                 if (! $currentJob->isAcceptingApplications()) {
                     throw ValidationException::withMessages(['job' => 'This job is not accepting applications.']);
+                }
+
+                if (! $this->planLimits->acceptsMoreApplications($currentJob)) {
+                    throw ValidationException::withMessages(['job' => 'This role has reached its application limit for this month. Please check back later.']);
                 }
 
                 $this->validateScreeningAnswers($currentJob, $data['screening_answers'] ?? []);
@@ -62,8 +71,8 @@ class ApplicationFormService
                 $profileImagePath = $applicant->profile_image_path;
 
                 if (($data['profile_image'] ?? null) instanceof UploadedFile) {
-                    $profileImagePath = $data['profile_image']->store('profile-images', 'public');
-                    $storedFiles[] = ['disk' => 'public', 'path' => $profileImagePath];
+                    $profileImagePath = $this->photos->store($data['profile_image']);
+                    $storedFiles[] = ['disk' => $this->photos->diskName(), 'path' => $profileImagePath];
                     $newProfileImagePath = $profileImagePath;
                 }
 
@@ -92,6 +101,8 @@ class ApplicationFormService
                     'reference' => $this->generateReference(),
                     'status' => CandidatePipelineStage::Submitted,
                     'submitted_at' => now(),
+                    'consent_version' => config('workable.application.consent_version'),
+                    'consented_at' => now(),
                     'profile_image_path' => $applicationProfileImagePath,
                 ]);
 
@@ -161,7 +172,7 @@ class ApplicationFormService
         }
 
         if ($newProfileImagePath && $oldProfileImagePath && $oldProfileImagePath !== $newProfileImagePath) {
-            Storage::disk('public')->delete($oldProfileImagePath);
+            $this->photos->delete($oldProfileImagePath);
         }
 
         return $application;
@@ -357,28 +368,18 @@ class ApplicationFormService
             ]);
         }
 
-        $path = ltrim($profileImagePath, '/');
-        foreach (['storage/', 'public/'] as $prefix) {
-            if (str_starts_with($path, $prefix)) {
-                $path = substr($path, strlen($prefix));
-            }
-        }
-
-        $publicPath = app(PublicMediaUrl::class)->publicPath($path);
-        $extension = strtolower(pathinfo((string) $publicPath, PATHINFO_EXTENSION));
-        if ($publicPath === null || ! in_array($extension, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)
-            || ! Storage::disk('public')->exists($publicPath)) {
+        if (! $this->photos->exists($profileImagePath)) {
             throw ValidationException::withMessages([
                 'profile_image' => 'Upload a valid profile photo to apply.',
             ]);
         }
 
-        $snapshotPath = 'profile-images/application-'.Str::uuid().'.'.$extension;
-        if (! Storage::disk('public')->copy($publicPath, $snapshotPath)) {
+        $snapshotPath = $this->photos->copy($profileImagePath, 'application-');
+        if ($snapshotPath === null) {
             throw new RuntimeException('Unable to preserve the applicant photo for this application.');
         }
 
-        $storedFiles[] = ['disk' => 'public', 'path' => $snapshotPath];
+        $storedFiles[] = ['disk' => $this->photos->diskName(), 'path' => $snapshotPath];
 
         return $snapshotPath;
     }

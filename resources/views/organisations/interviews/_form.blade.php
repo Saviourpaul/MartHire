@@ -11,7 +11,7 @@
     $localEnd = $interview?->end_at?->setTimezone($interview->timezone);
     $fieldId = 'interview-'.$formKey.'-';
 @endphp
-<form method="POST" action="{{ $interview ? route('organisations.interviews.update', $interview) : route('organisations.interviews.store', $application) }}" class="nw-form"
+<form method="POST" action="{{ $interview ? route('organisations.interviews.update', $interview) : route('organisations.interviews.store', $application) }}" class="nw-form nw-form-stack"
     x-data="interviewEmailTemplatePicker({
         mode: @js($selectedMode),
         context: @js($interview ? 'reschedule' : 'schedule'),

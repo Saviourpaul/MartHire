@@ -20,16 +20,19 @@ beforeEach(function () {
     $country = new $countryClass;
     $schema = $country->getConnection()->getSchemaBuilder();
 
-    if (! $schema->hasTable($country->getTable())) {
-        $schema->create($country->getTable(), function (Blueprint $table) {
-            $table->id();
-            $table->string('iso2', 2)->unique();
-            $table->string('name');
-            $table->tinyInteger('status')->default(1);
-            $table->string('latitude')->nullable();
-            $table->string('longitude')->nullable();
-        });
-    }
+    // Replace the installed World countries table with this fixture's minimal schema.
+    $schema->disableForeignKeyConstraints();
+    $schema->dropIfExists($country->getTable());
+    $schema->enableForeignKeyConstraints();
+
+    $schema->create($country->getTable(), function (Blueprint $table) {
+        $table->id();
+        $table->string('iso2', 2)->unique();
+        $table->string('name');
+        $table->tinyInteger('status')->default(1);
+        $table->string('latitude')->nullable();
+        $table->string('longitude')->nullable();
+    });
 
     foreach ([
         ['iso2' => 'NG', 'name' => 'Nigeria', 'latitude' => '9.0820', 'longitude' => '8.6753'],
