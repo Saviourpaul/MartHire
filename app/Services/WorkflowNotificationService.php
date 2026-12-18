@@ -17,6 +17,7 @@ use App\Models\Organization;
 use App\Models\OrganizationDemoRequest;
 use App\Models\User;
 use App\Models\WorkflowNotification;
+use App\Support\OrganizationPermissions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -258,6 +259,39 @@ class WorkflowNotificationService
         );
     }
 
+    /**
+     * A billing event for an organization, for every member who may manage billing.
+     * `$mandatoryEmail` notices (payment failed, subscription ended) are emailed regardless of preferences.
+     */
+    public function organizationBilling(Organization $organization, string $eventKey, string $title, string $message, bool $mandatoryEmail = false): void
+    {
+        $recipients = User::query()->select('users.*', 'organization_members.role as membership_role')
+            ->join('organization_members', 'organization_members.user_id', '=', 'users.id')
+            ->where('users.role', 'organization')->where('users.status', 'active')
+            ->whereNotNull('users.email_verified_at')->whereNull('users.deleted_at')
+            ->where('organization_members.organization_id', $organization->id)
+            ->where('organization_members.status', 'active')->whereNull('organization_members.deleted_at')
+            ->whereIn('organization_members.role', OrganizationPermissions::rolesWith('manage_billing'))
+            ->get();
+
+        $this->publish(
+            NotificationCategory::Billing, 'billing:'.$eventKey, $recipients, 'organization', $organization->id,
+            'organization', $organization->id, $title, $message,
+            forceEmail: $mandatoryEmail, extraData: $mandatoryEmail ? ['mandatory_email' => true] : [],
+        );
+        $this->workspaceUpdates->organization((int) $organization->id, ['notifications']);
+    }
+
+    /** A subscription event for platform administrators. */
+    public function adminOrganizationSubscription(Organization $organization, string $eventKey, string $title, string $message): void
+    {
+        $this->publish(
+            NotificationCategory::AdminSubscription, 'admin-subscription:'.$eventKey, $this->adminRecipients(),
+            'account', null, 'organization', $organization->id, $title, $message,
+        );
+        $this->workspaceUpdates->admins(['organizations', 'notifications']);
+    }
+
     public function applicantRegistered(User $applicant): void
     {
         if (! $applicant->isApplicant()) {
@@ -400,6 +434,7 @@ class WorkflowNotificationService
         string $title,
         string $message,
         bool $forceEmail = false,
+        array $extraData = [],
     ): void {
         $emailRecipients = $recipients->filter(fn (User $recipient): bool => in_array($category, NotificationCategory::forUser($recipient), true));
         $enabled = $forceEmail
@@ -412,7 +447,7 @@ class WorkflowNotificationService
                 'id' => (string) Str::uuid(), 'type' => self::class,
                 'scope' => $scope, 'organization_id' => $organizationId,
                 'category' => $category->value, 'subject_type' => $subjectType, 'subject_id' => $subjectId, 'schema_version' => 1,
-                'data' => ['title' => $title, 'message' => $message, 'category' => $category->value],
+                'data' => ['title' => $title, 'message' => $message, 'category' => $category->value, ...$extraData],
             ]);
             if ($notification->wasRecentlyCreated && in_array($recipient->id, $enabled, true)) {
                 $entry = NotificationEmailOutbox::create(['notification_id' => $notification->id, 'available_at' => now()]);

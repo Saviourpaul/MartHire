@@ -21,6 +21,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -526,8 +527,7 @@ class UserManagementController extends Controller
 
     private function authorizeAdminApplicant(Request $request, User $user): void
     {
-        abort_unless($request->user()?->isAdmin(), 403);
-        abort_unless($user->isApplicant(), 404);
+        Gate::forUser($request->user())->authorize('viewApplicantFiles', $user);
     }
 
     private function safeApplicantFilename(?string $filename, string $fallback): string

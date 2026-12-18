@@ -15,13 +15,13 @@ use App\Services\ApplicantAccountActivityService;
 use App\Services\ApplicantProfileService;
 use App\Services\CandidateJobPreferenceService;
 use App\Services\LocationService;
+use App\Services\ProfilePhotoStore;
 use App\Services\SecurityChallengeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -80,11 +80,9 @@ class ProfileController extends Controller
         );
 
         if ($request->hasFile('profile_image')) {
-            $uploadedImagePath = $request->file('profile_image')->store('profile-images', 'public');
-
-            if ($user->profile_image_path) {
-                Storage::disk('public')->delete($user->profile_image_path);
-            }
+            $photos = app(ProfilePhotoStore::class);
+            $uploadedImagePath = $photos->store($request->file('profile_image'));
+            $photos->delete($user->profile_image_path);
 
             $data['profile_image_path'] = $uploadedImagePath;
         }

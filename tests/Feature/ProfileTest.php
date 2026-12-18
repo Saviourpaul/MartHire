@@ -1,6 +1,9 @@
 <?php
 
+use App\Jobs\SendSecurityChallengeEmail;
 use App\Models\User;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -82,7 +85,7 @@ test('an applicant must provide a profile image, date of birth, phone, address a
 });
 
 test('a non-applicant is not required to fill optional profile fields', function () {
-    $organizationUser = onboardedOrganizationUser();
+    [, $organizationUser] = organizationWithOwner();
 
     $this->actingAs($organizationUser)
         ->patch('/profile', [
@@ -94,7 +97,8 @@ test('a non-applicant is not required to fill optional profile fields', function
         ->assertRedirect('/profile');
 });
 
-test('a user can upload a new profile photo', function () {
+test('a user can upload a new profile photo to private storage', function () {
+    Storage::fake('local');
     Storage::fake('public');
     $user = User::factory()->create(['profile_image_path' => null]);
 
@@ -117,7 +121,8 @@ test('a user can upload a new profile photo', function () {
 
     $path = $user->fresh()->profile_image_path;
     $this->assertNotNull($path);
-    Storage::disk('public')->assertExists($path);
+    Storage::disk('local')->assertExists($path);
+    Storage::disk('public')->assertMissing($path);
 });
 
 test('email verification status is unchanged when profile information is updated', function () {
@@ -173,4 +178,42 @@ test('correct password must be provided to close the account', function () {
         ->assertRedirect('/profile');
 
     $this->assertFalse($user->fresh()->trashed());
+});
+
+test('a Google-only account closes with an emailed code because it has no password', function () {
+    Bus::fake([SendSecurityChallengeEmail::class]);
+    Mail::fake();
+    $user = User::factory()->create(['google_id' => 'google-123']);
+
+    $this->actingAs($user)->get('/profile')->assertOk()
+        ->assertSee(route('security-challenges.store'), false)
+        ->assertDontSee('id="delete_account_password"', false);
+
+    $this->from('/profile')->post(route('security-challenges.store'), ['purpose' => 'account_close'])
+        ->assertRedirect('/profile')->assertSessionHas('security_challenge_id');
+    $code = null;
+    Bus::assertDispatched(SendSecurityChallengeEmail::class, function (SendSecurityChallengeEmail $job) use (&$code): bool {
+        $code = $job->code;
+        app()->call([$job, 'handle']); // deliver the email (mail is faked) so the code counts as sent
+
+        return true;
+    });
+    $challengeId = session('security_challenge_id');
+    // The code is bound to this browser session; keep its cookie like a browser would.
+    $this->withCookie(config('session.cookie'), session()->getId());
+
+    $this->from('/profile')->delete('/profile', ['challenge_id' => $challengeId, 'code' => $code === '000000' ? '111111' : '000000'])
+        ->assertSessionHasErrorsIn('userDeletion', 'code');
+    expect($user->fresh()->trashed())->toBeFalse();
+
+    $this->delete('/profile', ['challenge_id' => $challengeId, 'code' => $code])
+        ->assertSessionHasNoErrors()->assertRedirect('/');
+    $this->assertGuest();
+    expect(User::withTrashed()->findOrFail($user->id)->trashed())->toBeTrue();
+});
+
+test('password accounts cannot request emailed security codes', function () {
+    $this->actingAs(User::factory()->create(['google_id' => null]))
+        ->post(route('security-challenges.store'), ['purpose' => 'account_close'])
+        ->assertForbidden();
 });

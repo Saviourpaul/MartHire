@@ -38,6 +38,8 @@ class ApplicationDocument extends Model
     {
         return [
             'document_type' => ApplicationDocumentType::class,
+            // Government ID numbers are never stored in plain text.
+            'document_number' => 'encrypted',
         ];
     }
 

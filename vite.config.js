@@ -33,7 +33,7 @@ export default defineConfig({
     define: { __CANDIDATE_PDF_ASSET_PATH__: JSON.stringify(pdfAssetPath) },
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js'],
+            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/js/interview-room.js'],
             // Vite output lives in its OWN subdir so emptyOutDir can safely clear
             // only the build output on each run. The parent dir
             // (public/asset/marthire) holds hand-placed static assets (footer

@@ -71,6 +71,7 @@ function nativeApplicationPayload(): array
         'identification_document' => UploadedFile::fake()->create('identity.pdf', 10, 'application/pdf'),
         'identity_issuing_country_code' => 'NG',
         'resume' => UploadedFile::fake()->create('resume.pdf', 10, 'application/pdf'),
+        'confirm' => '1',
     ];
 }
 
@@ -226,7 +227,8 @@ test('saved résumé and identification are reused for every application even wh
         ->and($applicant->applicantProfile()->first()->employments()->count())->toBe(1);
     Storage::disk('local')->assertExists($resume->file_path);
     Storage::disk('local')->assertExists($identity->file_path);
-    Storage::disk('public')->assertExists($application->profile_image_path);
+    Storage::disk('local')->assertExists($application->profile_image_path);
+    Storage::disk('public')->assertMissing($application->profile_image_path);
 });
 
 test('an applicant can submit required application details without completing the general profile', function () {
@@ -240,6 +242,28 @@ test('an applicant can submit required application details without completing th
     expect(ApplicationForm::withoutGlobalScopes()->count())->toBe(1)
         ->and($checklist['completed'])->toBeLessThan($checklist['total'])
         ->and($applicant->applicantProfile()->firstOrFail()->selfIdentification)->toBeNull();
+});
+
+test('a native application is refused without consent and records the consent it was given', function () {
+    [$job] = nativeApplicationJob();
+    $applicant = User::factory()->create();
+    $payload = nativeApplicationPayload();
+    unset($payload['confirm']);
+
+    $this->actingAs($applicant)->withHeaders(['Accept' => 'application/json'])
+        ->post(route('applications.store', $job), $payload)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['confirm' => 'Please tick this box to send your application.']);
+    expect(ApplicationForm::withoutGlobalScopes()->count())->toBe(0);
+
+    $this->freezeSecond();
+    $this->actingAs($applicant)->withHeaders(['Accept' => 'application/json'])
+        ->post(route('applications.store', $job), nativeApplicationPayload())
+        ->assertCreated();
+
+    $application = ApplicationForm::withoutGlobalScopes()->firstOrFail();
+    expect($application->consent_version)->toBe(config('workable.application.consent_version'))
+        ->and($application->consented_at?->equalTo(now()))->toBeTrue();
 });
 
 test('the native wizard receives a JSON receipt destination without changing private storage', function () {
@@ -349,7 +373,8 @@ test('a native application reaches the organization pipeline with private docume
         ->and($profile->links)->toBeEmpty()
         ->and($checklist['completed'])->toBeLessThan($checklist['total']);
     expect($applicant->fresh()->profile_image_path)->not->toBeNull();
-    Storage::disk('public')->assertExists($applicant->fresh()->profile_image_path);
+    Storage::disk('local')->assertExists($applicant->fresh()->profile_image_path);
+    Storage::disk('public')->assertMissing($applicant->fresh()->profile_image_path);
 
     $this->get(route('client.applications.show', $application))
         ->assertOk()->assertSee($application->reference)->assertSee('Documents received')

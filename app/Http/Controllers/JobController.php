@@ -11,6 +11,7 @@ use App\Models\Job;
 use App\Models\JobPostMember;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
+use App\Services\Billing\PlanLimits;
 use App\Services\JobCountryService;
 use App\Services\LocationService;
 use App\Services\WorkspaceUpdateBroadcaster;
@@ -163,6 +164,9 @@ class JobController extends Controller
             $organization = Organization::whereKey($data['organization_id'])->lockForUpdate()->firstOrFail();
             $data['company'] = $organization->name;
             Gate::authorize('create', Job::class);
+            if ($data['status'] === JobStatus::Open) {
+                app(PlanLimits::class)->assertCanOpenJob($organization);
+            }
             $job = $request->user()->jobs()->create($data);
             JobPostMember::create(['organization_id' => $job->organization_id, 'job_id' => $job->id, 'user_id' => $request->user()->id]);
             if ($screeningQuestionsSubmitted) {
@@ -232,6 +236,11 @@ class JobController extends Controller
 
                 if ($status === JobStatus::Open && $currentJob->due_date->isBefore(today())) {
                     throw ValidationException::withMessages(['due_date' => 'Choose a current or future deadline before publishing.']);
+                }
+                if ($status === JobStatus::Open && $currentJob->getOriginal('status') !== JobStatus::Open) {
+                    // Lock the organization so parallel publishes cannot both pass the open-job limit.
+                    $organization = Organization::query()->lockForUpdate()->findOrFail($currentJob->organization_id);
+                    app(PlanLimits::class)->assertCanOpenJob($organization, $currentJob);
                 }
                 $currentJob->status = $status;
 

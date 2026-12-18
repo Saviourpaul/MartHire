@@ -8,6 +8,16 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
+     * Legacy table name => the World package migration that creates a table of that name.
+     *
+     * @var array<string, string>
+     */
+    private const WORLD_TABLES = [
+        'cities' => '2020_07_07_055725_create_cities_table',
+        'countries' => '2020_07_07_055656_create_countries_table',
+    ];
+
+    /**
      * Run the migrations.
      */
     public function up(): void
@@ -74,11 +84,18 @@ return new class extends Migration
             $this->dropColumnsIfTheyExist('application_forms', ['country', 'state', 'city']);
         }
 
+        // Remove the legacy location tables. On a fresh install the World package's
+        // migrations (dated 2020–2022) run before this one and own "countries" and
+        // "cities", so those two are only dropped when World did not create them.
         Schema::withoutForeignKeyConstraints(function () {
             Schema::dropIfExists('city');
-            Schema::dropIfExists('cities');
             Schema::dropIfExists('country');
-            Schema::dropIfExists('countries');
+
+            foreach (self::WORLD_TABLES as $table => $worldMigration) {
+                if (! $this->worldMigrationHasRun($worldMigration)) {
+                    Schema::dropIfExists($table);
+                }
+            }
         });
     }
 
@@ -152,6 +169,14 @@ return new class extends Migration
 
             $this->dropColumnsIfTheyExist('users', ['nationality', 'state_of_origin', 'local_government_area']);
         }
+    }
+
+    private function worldMigrationHasRun(string $migration): bool
+    {
+        $repository = config('database.migrations.table', 'migrations');
+
+        return Schema::hasTable($repository)
+            && DB::table($repository)->where('migration', $migration)->exists();
     }
 
     /**

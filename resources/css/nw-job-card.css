@@ -10,6 +10,14 @@
     border: 1px solid var(--nw-line);
     border-radius: 12px;
     overflow: hidden;
+    transition: border-color .25s, box-shadow .25s;
+}
+
+/* The card is not itself a link, so it highlights rather than lifts. */
+.nw-job-card:not(.nw-job-card--detail):hover,
+.nw-job-card:not(.nw-job-card--detail):focus-within {
+    border-color: color-mix(in srgb, var(--nw-ink) 35%, var(--nw-line));
+    box-shadow: var(--nw-shadow);
 }
 
 .nw-job-card--detail {

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\OrganizationPlan;
 use Database\Factories\OrganizationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,7 +16,20 @@ class Organization extends Model
     /** @use HasFactory<OrganizationFactory> */
     use HasFactory;
 
+    // Billing columns are written only by verified Polar webhooks (forceFill), never mass-assigned.
     protected $fillable = ['name'];
+
+    protected function casts(): array
+    {
+        return [
+            'plan' => OrganizationPlan::class,
+            'subscription_ends_at' => 'datetime',
+            'subscription_cancel_at_period_end' => 'boolean',
+            'polar_synced_at' => 'datetime',
+            'pending_plan_change_at' => 'datetime',
+            'subscription_period_starts_at' => 'datetime',
+        ];
+    }
 
     protected static function booted(): void
     {

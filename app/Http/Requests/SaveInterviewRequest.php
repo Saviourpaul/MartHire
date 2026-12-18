@@ -44,7 +44,8 @@ class SaveInterviewRequest extends FormRequest
             'end_time' => ['required', 'date_format:H:i'],
             'timezone' => ['required', 'timezone:all'],
             'platform' => ['exclude_unless:mode,online', 'required', Rule::enum(InterviewPlatform::class)],
-            'meeting_link' => ['exclude_unless:mode,online', 'required', 'string', 'url:https', 'max:2000'],
+            // The built-in room issues its own signed link, so none is pasted for it.
+            'meeting_link' => ['exclude_unless:mode,online', 'exclude_if:platform,'.InterviewPlatform::Marthire->value, 'required', 'string', 'url:https', 'max:2000'],
             'venue_name' => ['exclude_unless:mode,onsite', 'required', 'string', 'max:255'],
             'address' => ['exclude_unless:mode,onsite', 'required', 'string', 'max:2000'],
             'what_to_bring' => ['exclude_unless:mode,onsite', 'nullable', 'string', 'max:2000'],

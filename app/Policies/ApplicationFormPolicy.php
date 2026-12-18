@@ -38,6 +38,13 @@ class ApplicationFormPolicy
         return $this->permissions->can($user, 'view_candidates', application: $application);
     }
 
+    /** The photo submitted with an application follows candidate visibility. */
+    public function viewProfilePhoto(User $user, ApplicationForm $application): bool
+    {
+        return $user->isAdmin() || ($user->isApplicant() && $application->user_id === $user->id)
+            || $this->permissions->can($user, 'view_candidates', application: $application);
+    }
+
     public function sendCandidateEmail(User $user, ApplicationForm $application): bool
     {
         return $this->permissions->can($user, 'send_candidate_email', application: $application);

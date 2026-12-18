@@ -49,18 +49,18 @@ function reviewWorkspaceApplication(User $owner, array $attributes = []): Applic
 }
 
 test('candidate workspace reviews the submission snapshot instead of a later profile edit', function () {
-    Storage::fake('public');
-    Storage::disk('public')->put('profile-images/submitted.jpg', 'stored image fixture');
+    Storage::fake('local');
+    Storage::disk('local')->put('profile-images/submitted.jpg', 'stored image fixture');
     [$organization, $owner] = organizationWithOwner();
     $application = reviewWorkspaceApplication($owner, ['date_of_birth' => '1995-02-03', 'gender' => 'female']);
 
     $this->actingAs($owner)->get(route('organisations.candidates.show', $application))->assertOk()
-        ->assertViewHas('review', function (array $review): bool {
+        ->assertViewHas('review', function (array $review) use ($application): bool {
             expect($review['profile']['name'])->toBe('Submitted Candidate')
                 ->and($review['profile']['email'])->toBe('submitted-candidate@example.test')
                 ->and($review['profile']['phone'])->toBe('+442079460018')
                 ->and($review['profile']['date_of_birth'])->toBe('3 Feb 1995')
-                ->and($review['profile']['avatar_url'])->toBe(route('public-media.show', ['path' => 'profile-images/submitted.jpg']))
+                ->and($review['profile']['avatar_url'])->toStartWith(route('profile-photos.application', $application).'?v=')
                 ->and($review['profile'])->not->toHaveKey('profile_image_path');
 
             return true;

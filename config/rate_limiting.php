@@ -50,6 +50,11 @@ return [
             'ip' => ['max' => 10, 'decay' => 60],        // 10 / hour per IP (token reset submits)
         ],
 
+        'password_confirm' => [
+            'user' => ['max' => 5, 'decay' => 1],        // 5 / minute per signed-in user
+            'user_hourly' => ['max' => 20, 'decay' => 60], // 20 / hour per signed-in user
+        ],
+
         // Email verification limits are configured under config/auth.php
         // (auth.verification.*) and enforced alongside a database-backed resend
         // cooldown in the verification flow.
@@ -61,6 +66,23 @@ return [
 
         'confirmation_link' => [
             'ip' => ['max' => 20, 'decay' => 1],         // 20 / minute per IP
+        ],
+
+        'room_pass' => [
+            'user' => ['max' => 20, 'decay' => 1],        // 20 / minute per person (rejoins, reconnects)
+        ],
+
+        'room_chat' => [
+            'user' => ['max' => 20, 'decay' => 1],        // 20 lines / minute per person
+            'read' => ['max' => 30, 'decay' => 1],        // history loads on join and reconnect
+        ],
+
+        'room_moderate' => [
+            'user' => ['max' => 20, 'decay' => 1],        // end / remove actions per person
+        ],
+
+        'room_notes' => [
+            'user' => ['max' => 60, 'decay' => 1],        // autosave while typing
         ],
 
         'application' => [

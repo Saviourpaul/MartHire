@@ -50,6 +50,26 @@ class AbuseGuard
             ->by('pwd-update-ip:'.$request->ip())
             ->response(fn (Request $r, array $h) => $this->response($r, $h, 'Too many password reset attempts. Please try again later.')));
 
+        // Password confirmation answers right or wrong to anyone holding a session, so it is a
+        // password-guessing oracle without a limit. Keyed by user, so changing IP does not help.
+        RateLimiter::for('password-confirm', fn (Request $request): array => [
+            $this->limit('password_confirm.user', $request)->by('pwd-confirm-user:'.($request->user()?->id ?: $request->ip()))
+                ->response(fn (Request $r, array $h) => $this->response($r, $h, 'Too many password attempts. Please try again later.')),
+            $this->limit('password_confirm.user_hourly', $request)->by('pwd-confirm-user-hour:'.($request->user()?->id ?: $request->ip()))
+                ->response(fn (Request $r, array $h) => $this->response($r, $h, 'Too many password attempts. Please try again later.')),
+        ]);
+
+        RateLimiter::for('room-pass', fn (Request $request) => $this->limit('room_pass.user', $request)
+            ->by('room-pass:'.($request->user()?->id ?: $request->ip())));
+        RateLimiter::for('room-chat', fn (Request $request) => $this->limit('room_chat.user', $request)
+            ->by('room-chat:'.($request->user()?->id ?: $request->ip())));
+        RateLimiter::for('room-chat-read', fn (Request $request) => $this->limit('room_chat.read', $request)
+            ->by('room-chat-read:'.($request->user()?->id ?: $request->ip())));
+        RateLimiter::for('room-moderate', fn (Request $request) => $this->limit('room_moderate.user', $request)
+            ->by('room-moderate:'.($request->user()?->id ?: $request->ip())));
+        RateLimiter::for('room-notes', fn (Request $request) => $this->limit('room_notes.user', $request)
+            ->by('room-notes:'.($request->user()?->id ?: $request->ip())));
+
         RateLimiter::for('invitation', fn (Request $request) => $this->limit('invitation.ip', $request)
             ->by('invitation-ip:'.$request->ip())
             ->response(fn (Request $r, array $h) => $this->response($r, $h, 'Too many invitation attempts. Please try again later.')));
@@ -100,9 +120,10 @@ class AbuseGuard
     {
         $config = (array) config('rate_limiting.limits.'.str_replace('.', '.', $path));
         $max = (int) ($config['max'] ?? 60);
-        $decay = (int) ($config['decay'] ?? 1);
+        $decayMinutes = (int) ($config['decay'] ?? 1);
 
-        return new Limit('', $max, $decay);
+        // config/rate_limiting.php states decay in minutes; Limit expects seconds.
+        return new Limit('', $max, $decayMinutes * 60);
     }
 
     /* ---------------------------------------------------------------------

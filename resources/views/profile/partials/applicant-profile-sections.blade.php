@@ -41,7 +41,7 @@
 <section id="employment" class="nw-panel nw-profile-card">
     <header class="nw-panel-heading"><span class="nw-eyebrow">{{ __('Your experience') }}</span><h2>{{ __('Employment') }}</h2><p>{{ __('Add your recent roles and responsibilities.') }}</p></header>
     @foreach ($applicantProfile->employments as $employment)
-        <x-disclosure :summary="\Illuminate\Support\HtmlString::from('<strong>' . e($employment->title) . '</strong><span>' . e($employment->company) . ($employment->is_current ? ' · ' . __('Current') : '') . '</span>')" class="nw-disclosure--borderless">
+        <x-disclosure :summary="new \Illuminate\Support\HtmlString('<strong>' . e($employment->title) . '</strong><span>' . e($employment->company) . ($employment->is_current ? ' · ' . __('Current') : '') . '</span>')" class="nw-disclosure--borderless">
             <form method="POST" action="{{ route('profile.employments.update', $employment) }}" class="nw-settings-form">
                 @csrf @method('PATCH')
                 @include('profile.partials.employment-fields', ['employment' => $employment])
@@ -65,7 +65,7 @@
 <section id="education" class="nw-panel nw-profile-card">
     <header class="nw-panel-heading"><span class="nw-eyebrow">{{ __('Learning and qualifications') }}</span><h2>{{ __('Education') }}</h2><p>{{ __('Add schools, degrees, and other qualifications.') }}</p></header>
     @foreach ($applicantProfile->educations as $education)
-        <x-disclosure :summary="\Illuminate\Support\HtmlString::from('<strong>' . e($education->qualification) . '</strong><span>' . e($education->institution) . '</span>')" class="nw-disclosure--borderless">
+        <x-disclosure :summary="new \Illuminate\Support\HtmlString('<strong>' . e($education->qualification) . '</strong><span>' . e($education->institution) . '</span>')" class="nw-disclosure--borderless">
             <form method="POST" action="{{ route('profile.education.update', $education) }}" class="nw-settings-form">
                 @csrf @method('PATCH')
                 @include('profile.partials.education-fields', ['education' => $education])

@@ -6,7 +6,7 @@
             <div class="nw-footer__top">
                 <div class="nw-footer__brand">
                     <a class="nw-brand" href="{{ url('/') }}" aria-label="{{ __('Marthire home') }}"><x-application-logo /></a>
-                    <p>One platform to manageRecruitment across African businesses, and international organisations.</p>
+                    <p>{{ __("One platform to manage recruitment across African businesses and international organizations.") }}</p>
                     @if (! empty($platformBrand['social_links']))
                         <nav class="nw-footer__socials" aria-label="{{ __('Follow us on social media') }}">
                             @foreach ($platformBrand['social_links'] as $socialLink)
@@ -24,7 +24,7 @@
                 </div>
 
                 <div class="nw-footer__group">
-                    <h2>{{ __('Find your next') }}</h2>
+                    <h2>{{ __('Find your next role') }}</h2>
                     <a href="{{ route('workable-jobs.index') }}">{{ __('Browse jobs') }}</a>
                     <a href="{{ url('/') }}#categories">{{ __('Job categories') }}</a>
                     <a href="{{ url('/') }}#for-employers">{{ __('For employers') }}</a>

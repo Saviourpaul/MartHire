@@ -12,16 +12,20 @@ use App\Models\Scopes\OrganizationScope;
 use App\Models\SettingsAuditEvent;
 use App\Models\User;
 use App\Support\OrganizationContext;
+use App\Support\OrganizationPermissions;
 use Illuminate\Support\Facades\DB;
 
 class NotificationPreferenceService
 {
-    public function __construct(private OrganizationContext $context) {}
+    public function __construct(private OrganizationContext $context, private OrganizationPermissions $permissions) {}
 
     /** @return array<string, mixed> */
     public function form(User $user): array
     {
-        $categories = NotificationCategory::forUser($user);
+        $categories = array_values(array_filter(
+            NotificationCategory::forUser($user),
+            fn (NotificationCategory $category): bool => $category !== NotificationCategory::Billing || $this->permissions->can($user, 'manage_billing'),
+        ));
         $saved = NotificationPreference::query()->where('user_id', $user->id)->pluck('email_enabled', 'category');
         $member = $user->isOrganization() ? OrganizationMember::withoutGlobalScope(OrganizationScope::class)
             ->where('organization_id', $this->context->organizationId())->where('user_id', $user->id)->where('status', 'active')->first() : null;

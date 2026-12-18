@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marthire Interview Room — interface proposal (static mock)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Tokens copied from resources/css/app.css (light + dark .nw themes) */
+:root{
+  --bg:#f7f8fd; --paper:#fff; --ink:#17254b; --muted:#4f5d7d; --line:#dadff0; --soft:#eef0fb;
+  --mint:#e6e3fd; --accent:#c4bbfc; --accent-ink:#5b4cc4; --forest:#032a5e; --on-forest:#f5f6ff;
+  --error:#a7372f; --ok:#1f7a55; --warn:#8a5a00;
+  --d-bg:#0a1530; --d-paper:#101f45; --d-ink:#eceffd; --d-muted:#a9b4d8; --d-line:#2a3a6b; --d-soft:#162a58; --d-accent:#c4bbfc;
+  --shadow:0 20px 70px rgb(3 42 94 / 7%);
+  --r:12px; --font:Inter,system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0;font-family:var(--font);font-size:14px;line-height:1.5;color:var(--ink);background:var(--bg);font-feature-settings:"cv11","ss01"}
+::selection{background:var(--accent);color:var(--forest)}
+:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px;border-radius:6px}
+.dark :focus-visible{outline-color:var(--d-accent)}
+button{font:inherit;cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* Mock chrome */
+.mock-bar{position:sticky;top:0;z-index:20;background:var(--forest);color:var(--on-forest);display:flex;gap:16px;align-items:center;padding:10px 24px;flex-wrap:wrap}
+.mock-bar strong{font-weight:600;margin-right:8px}
+.mock-bar small{color:#c9d0ee}
+.mock-tabs{display:flex;gap:4px;flex-wrap:wrap}
+.mock-tabs button{background:transparent;border:1px solid #2a4a85;color:var(--on-forest);padding:6px 12px;border-radius:999px;font-size:13px}
+.mock-tabs button[aria-selected=true]{background:var(--accent);color:var(--forest);border-color:var(--accent);font-weight:600}
+.view{display:none;padding:24px}
+.view.on{display:block}
+.frame{max-width:1440px;margin:0 auto;border-radius:16px;overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--line)}
+.notes{max-width:1440px;margin:20px auto 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px 28px;color:var(--muted);font-size:13px}
+.notes h3{grid-column:1/-1;margin:0;font-size:15px;color:var(--ink)}
+.notes p{margin:0}
+.notes b{color:var(--ink);font-weight:600}
+.pin{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent-ink);color:#fff;font-size:11px;font-weight:700;margin-right:6px;vertical-align:1px}
+.room .pin{background:var(--d-accent);color:var(--forest)}
+.pin-abs{position:absolute;z-index:3}
+
+/* ===== Dark room ===== */
+.room{background:var(--d-bg);color:var(--d-ink);display:grid;grid-template-rows:auto 1fr auto auto;min-height:860px}
+.room-head{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--d-line);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.01em}
+.brand-mark{width:28px;height:28px;border-radius:8px;background:var(--d-accent);display:grid;place-items:center;color:var(--forest);font-weight:800;font-size:13px}
+.room-title{display:flex;flex-direction:column;min-width:0}
+.room-title b{font-weight:600;font-size:15px}
+.room-title span{color:var(--d-muted);font-size:12.5px}
+.head-right{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:500;border:1px solid var(--d-line);color:var(--d-ink);background:var(--d-paper)}
+.chip.live{border-color:#7a2f3a;background:#3a1622;color:#ffc7cf}
+.chip.live i{width:7px;height:7px;border-radius:50%;background:#ff6b7f;animation:pulse 1.6s ease-out infinite}
+.chip.rec i{width:7px;height:7px;border-radius:50%;background:var(--d-accent)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgb(255 107 127/.6)}100%{box-shadow:0 0 0 8px rgb(255 107 127/0)}}
+@media (prefers-reduced-motion:reduce){.chip.live i{animation:none}}
+.room-body{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;padding:16px 20px;min-height:0}
+.stage{position:relative;display:grid;grid-template-rows:1fr auto;gap:12px;min-height:0}
+.tile{position:relative;border-radius:14px;overflow:hidden;background:linear-gradient(160deg,#1c2f63,#0e1a3d 70%);display:grid;place-items:center;min-height:240px;border:1px solid var(--d-line)}
+.tile.main{min-height:560px}
+.tile .avatar{width:128px;height:128px;border-radius:50%;background:#2b3f7c;display:grid;place-items:center;font-size:44px;font-weight:600;color:var(--d-ink);box-shadow:0 0 0 6px rgb(196 187 252/.12)}
+.tile.speaking{box-shadow:inset 0 0 0 2px var(--d-accent)}
+.tile .cam-note{position:absolute;top:14px;left:50%;transform:translateX(-50%);font-size:11.5px;color:var(--d-muted);background:rgb(10 21 48/.6);padding:3px 10px;border-radius:999px}
+.name-tag{position:absolute;left:12px;bottom:12px;display:flex;gap:8px;align-items:center;background:rgb(10 21 48/.78);padding:5px 10px;border-radius:8px;font-size:13px;font-weight:500}
+.name-tag .muted-ico{color:#ffb4c0}
+.net{position:absolute;right:12px;bottom:12px;font-size:11.5px;color:var(--d-muted);background:rgb(10 21 48/.78);padding:4px 8px;border-radius:8px}
+.pip{position:absolute;right:16px;bottom:96px;width:260px;min-height:0;height:156px;box-shadow:0 14px 40px rgb(0 0 0/.45)}
+.pip .avatar{width:64px;height:64px;font-size:22px}
+.reconnect{position:absolute;top:14px;right:14px;display:flex;gap:8px;align-items:center;font-size:12px;background:#3d2e0d;color:#ffe2a8;border:1px solid #6b5216;padding:5px 10px;border-radius:8px}
+.strip{display:flex;gap:10px}
+.strip .tile{min-height:0;height:76px;flex:0 0 136px}
+.strip .tile .avatar{width:38px;height:38px;font-size:14px;box-shadow:none}
+.strip .name-tag{font-size:11.5px;padding:2px 7px;left:6px;bottom:6px}
+
+/* Side panel */
+.panel{background:var(--d-paper);border:1px solid var(--d-line);border-radius:14px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.ptabs{display:flex;gap:2px;padding:6px;border-bottom:1px solid var(--d-line);overflow-x:auto;scrollbar-width:none}
+.ptabs button{flex:1 0 auto;white-space:nowrap;background:transparent;border:0;color:var(--d-muted);padding:8px 7px;border-radius:8px;font-size:13px;font-weight:500;display:inline-flex;gap:6px;justify-content:center;align-items:center}
+.ptabs button svg{display:none}
+.ptabs button[aria-selected=true]{background:var(--d-soft);color:var(--d-ink)}
+.ppane{display:none;padding:14px 16px;overflow:auto;max-height:640px;scrollbar-color:var(--d-line) transparent}
+.ppane.on{display:block}
+.tline{margin:0 0 14px}
+.tline .who{font-weight:600;font-size:13px;display:flex;gap:8px;align-items:baseline}
+.tline .who time{color:var(--d-accent);font-weight:500;font-size:12px}
+.tline p{margin:2px 0 0;color:#d6dcf3;font-size:13.5px;line-height:1.55}
+.tline.interim p{color:var(--d-muted);font-style:italic}
+.ai-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--forest);background:var(--d-accent);padding:2px 8px;border-radius:999px}
+.sugg{border:1px solid var(--d-line);border-radius:10px;padding:10px 12px;margin:0 0 10px;background:#13255a}
+.sugg p{margin:0 0 8px;font-size:13.5px}
+.sugg .why{color:var(--d-muted);font-size:12px;margin:0 0 8px}
+.sugg .acts{display:flex;gap:6px}
+.btn-s{border:1px solid var(--d-line);background:transparent;color:var(--d-ink);padding:4px 10px;border-radius:8px;font-size:12px}
+.btn-s.pri{background:var(--d-accent);color:var(--forest);border-color:var(--d-accent);font-weight:600}
+.cov{list-style:none;padding:0;margin:0 0 14px}
+.cov li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--d-line);font-size:13px}
+.cov .st{font-size:12px;color:var(--d-muted)}
+.cov .st.done{color:#9fe3c3}
+.cov .st.gap{color:#ffd28a}
+.chat-msg{margin:0 0 12px}.chat-msg .who{font-weight:600;font-size:12.5px;display:flex;gap:8px;align-items:baseline}.chat-msg .who time{color:var(--d-muted);font-weight:400;font-size:11.5px}.chat-msg p{margin:3px 0 0;font-size:13.5px;color:#d6dcf3;background:var(--d-bg);border:1px solid var(--d-line);border-radius:10px;padding:7px 10px}
+.chat-msg.mine p{background:var(--d-soft)}
+.chat-sys{font-size:12px;color:var(--d-muted);text-align:center;margin:4px 0 12px}
+.chat-input{display:flex;gap:8px;margin-top:8px}.chat-input input{flex:1;min-width:0;background:var(--d-bg);color:var(--d-ink);border:1px solid var(--d-line);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px}
+.people{list-style:none;margin:0;padding:0}.people li{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--d-line);font-size:13px}
+.people .av{width:30px;height:30px;border-radius:50%;background:var(--d-soft);display:grid;place-items:center;font-size:11px;font-weight:600;flex:none}
+.people .who{flex:1;min-width:0}.people .who small{display:block;color:var(--d-muted);font-size:11.5px}
+.people .acts{display:flex;gap:4px}
+.tag{font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--d-line);color:var(--d-muted)}
+.tag.mod{border-color:#6a5a1e;color:#f3d98b}
+.panel-foot{margin-top:auto;padding:10px 16px;border-top:1px solid var(--d-line);font-size:11.5px;color:var(--d-muted)}
+.kit ol{padding-left:18px;margin:0}
+.kit li{margin:0 0 10px;font-size:13.5px}
+.kit li small{display:block;color:var(--d-muted);font-size:12px}
+.notes-area{width:100%;min-height:220px;background:var(--d-bg);color:var(--d-ink);border:1px solid var(--d-line);border-radius:10px;padding:10px;font:inherit;resize:vertical}
+
+/* Control bar */
+.controls{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 20px;border-top:1px solid var(--d-line);flex-wrap:wrap;position:relative}
+.ctl{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--d-line);background:var(--d-paper);color:var(--d-ink);font-size:13px;font-weight:500;transition:background .15s ease-out}
+.ctl:hover{background:var(--d-soft)}
+.ctl.icon{width:44px;padding:0;justify-content:center}
+.ctl[aria-pressed=true].tog-off{background:#4a1a27;border-color:#7a2f3a;color:#ffc7cf}
+.ctl.danger{background:#b4303f;border-color:#b4303f;color:#fff;font-weight:600}
+.ctl.danger:hover{background:#9c2635}
+.ctl.ghost-danger{border-color:#7a2f3a;color:#ffc7cf;background:transparent}
+.ctl-group{display:inline-flex;gap:0}
+.ctl-group .ctl:first-child{border-radius:12px 0 0 12px}
+.ctl-group .ctl:last-child{border-radius:0 12px 12px 0;border-left:0;width:30px;padding:0;justify-content:center}
+.sep{width:1px;height:28px;background:var(--d-line);margin:0 4px}
+.left-meta{position:absolute;left:20px;color:var(--d-muted);font-size:12.5px;display:flex;gap:14px}
+.room-foot{padding:10px 20px;border-top:1px solid var(--d-line);font-size:12px;color:var(--d-muted)}
+.room-foot b{color:var(--d-ink);font-weight:600}
+
+/* ===== Reference-style light room: overrides the dark room above ===== */
+.room{
+  --d-bg:#f3f5fa; --d-paper:#fff; --d-ink:#17254b; --d-muted:#5b6788; --d-line:#e4e8f2; --d-soft:#eef1fa; --d-accent:#5b4cc4;
+  background:var(--d-bg);grid-template-rows:auto 1fr auto;min-height:0;padding:18px 20px 16px;gap:14px;
+}
+.room-head{border:0;padding:0 2px;gap:12px}
+.room-title{flex-direction:row;align-items:baseline;gap:10px;font-size:14px;color:var(--d-ink)}
+.room-title .clock{font-weight:600;font-variant-numeric:tabular-nums}
+.room-title .bar{color:#b7bfd6}
+.room-title b{font-weight:500;font-size:14px}
+.chip{background:#fff;border-color:var(--d-line);color:var(--d-ink)}
+.chip.live{background:#fdecee;border-color:#f5c2c9;color:#a7372f}
+.chip.live i{background:#d93f52}
+.chip.rec i{background:var(--d-accent)}
+.room-body{padding:0;gap:16px;grid-template-columns:minmax(0,1fr) 360px}
+.stage{gap:12px;grid-template-rows:1fr auto auto}
+.tile{border:0;border-radius:16px;background:linear-gradient(150deg,#d9c3a5 0%,#b58c62 45%,#6f5038 100%)}
+.tile.main{min-height:520px}
+.tile .avatar{background:rgb(255 255 255/.22);color:#fff;box-shadow:0 0 0 6px rgb(255 255 255/.12);backdrop-filter:blur(2px)}
+.tile.speaking{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--d-accent)}
+.tile .cam-note{background:rgb(0 0 0/.35);color:#fff}
+.name-tag{background:rgb(23 26 38/.72);color:#fff;border-radius:6px;font-weight:500;padding:4px 9px}
+.net{background:rgb(23 26 38/.6);color:#eef1fb}
+.pip{right:18px;bottom:18px;width:258px;height:160px;border-radius:14px;box-shadow:0 18px 40px rgb(0 0 0/.28)}
+.copilot{background:radial-gradient(120% 120% at 50% 40%,#1c4fa0 0%,#0b2d6b 55%,#06204f 100%)}
+.copilot .ring{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--forest);font-weight:800;font-size:34px;letter-spacing:-.03em;
+  box-shadow:0 0 0 4px rgb(255 255 255/.85),0 0 0 9px rgb(196 187 252/.55),0 0 26px 12px rgb(126 214 236/.45);margin-bottom:22px}
+.copilot .ring span{width:66px;height:66px;border-radius:50%;background:var(--forest);color:#fff;display:grid;place-items:center;font-size:30px}
+@media (prefers-reduced-motion:no-preference){.copilot .ring{animation:halo 3s ease-in-out infinite}}
+@keyframes halo{50%{box-shadow:0 0 0 4px rgb(255 255 255/.85),0 0 0 11px rgb(196 187 252/.35),0 0 34px 16px rgb(126 214 236/.55)}}
+.copilot .name-tag{left:50%;transform:translateX(-50%);bottom:8px;white-space:nowrap;font-size:12px}
+.strip{gap:10px}
+.strip .tile{height:82px;flex:0 0 140px;border-radius:12px}
+.strip .tile .avatar{width:38px;height:38px}
+.panel{background:#fff;border-color:var(--d-line);border-radius:16px;box-shadow:0 1px 2px rgb(3 42 94/.04)}
+.ptabs{border-color:var(--d-line);padding:4px 8px 0;gap:0}
+.ptabs button{border-radius:0;padding:10px 8px;border-bottom:2px solid transparent;color:var(--d-muted)}
+.ptabs button[aria-selected=true]{background:transparent;color:var(--d-ink);border-bottom-color:var(--d-accent)}
+.ppane{padding:16px 18px;max-height:600px}
+.tline{margin:0 0 16px}
+.tline .who{font-size:14px;font-weight:600;color:var(--d-ink)}
+.tline .who time{color:#2f6fd6;font-size:13.5px;font-weight:500}
+.tline p{color:#3b4766;font-size:14px;line-height:1.6;margin-top:4px}
+.tline.interim p{color:#8a93ad}
+.ai-badge{background:var(--mint);color:var(--accent-ink)}
+.sugg{background:#f8f7ff;border-color:#e3defd}
+.btn-s{border-color:var(--d-line);color:var(--d-ink);background:#fff}
+.btn-s.pri{background:var(--forest);border-color:var(--forest);color:#fff}
+.cov .st.done{color:var(--ok)}
+.cov .st.gap{color:var(--warn)}
+.chat-msg p{color:var(--d-ink);background:var(--d-soft)}
+.chat-msg.mine p{background:var(--mint)}
+.tag.mod{border-color:#e8d49a;color:var(--warn);background:#fff8e6}
+.room .pin{background:var(--accent-ink);color:#fff}
+.reconnect{background:#fff6e0;color:#7a4f00;border-color:#f1d79a}
+.panel-foot{border-color:var(--d-line)}
+/* Controls: compact white buttons centred under the video */
+.controls{border:0;padding:2px 0 0;gap:8px}
+.ctl{height:36px;padding:0 10px;border-radius:8px;background:#fff;border-color:#d7dcea;color:var(--d-ink);box-shadow:0 1px 2px rgb(3 42 94/.05)}
+.ctl:hover{background:#f3f5fb;border-color:#c5cce0}
+.ctl:active{background:#e9edf7}
+.ctl.icon{width:36px}
+.ctl.more{width:30px;height:30px;border-radius:50%;background:var(--accent-ink);border-color:var(--accent-ink);color:#fff;padding:0;justify-content:center}
+.ctl.more:hover{background:#4a3cb0}
+.ctl-group .ctl:first-child{border-radius:8px 0 0 8px}
+.ctl-group .ctl:last-child{border-radius:0 8px 8px 0;width:28px}
+.ctl[aria-pressed=true].tog-off{background:#fdecee;border-color:#f5c2c9;color:#a7372f}
+.ctl.end{border:1.5px solid #e46a78;color:#c62f43;background:#fff;font-weight:600;padding:0 14px}
+.ctl.end:hover{background:#fff1f3;border-color:#d93f52}
+.ctl.danger{background:#c62f43;border-color:#c62f43;color:#fff}
+.ctl.danger:hover{background:#ad2638}
+.ctl.ghost-danger{border-color:#d7dcea;color:var(--d-ink);background:#fff}
+.sep{background:var(--d-line)}
+.room-foot{border:1px solid var(--d-line);border-radius:12px;background:#fff;padding:12px 16px;font-size:12.5px;color:var(--d-muted)}
+.room-foot b{color:var(--d-ink)}
+.room-foot a{color:#2f6fd6;text-decoration:none}
+/* Assessment panel, reference style */
+.seg.ref{background:transparent;gap:6px;padding:0}
+.seg.ref button{display:inline-flex;gap:6px;align-items:center;border:1px solid transparent;color:var(--accent-ink);background:#f1effe;padding:7px 14px}
+.seg.ref button[aria-selected=true]{background:var(--accent-ink);color:#fff;box-shadow:none}
+.rec-thumb{position:relative;width:180px;height:112px;border-radius:12px;overflow:hidden;background:linear-gradient(150deg,#d9c3a5,#b58c62 45%,#6f5038);flex:none}
+.rec-thumb .play{position:absolute;inset:0;margin:auto;width:40px;height:40px;border-radius:50%;background:rgb(255 255 255/.9);display:grid;place-items:center;color:var(--forest)}
+.rec-thumb time{position:absolute;right:8px;bottom:8px;font-size:11px;color:#fff;background:rgb(0 0 0/.45);padding:1px 6px;border-radius:4px}
+.rec-row{display:flex;gap:14px;align-items:flex-end;margin:4px 0 16px}
+.rec-row a{color:#2f6fd6;text-decoration:none;font-size:13px}
+.h-ico{display:flex;gap:8px;align-items:center}
+.h-ico svg{color:var(--accent-ink)}
+.h-ico.ok svg{color:var(--ok)}
+.icon-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--paper);display:inline-grid;place-items:center;color:var(--muted)}
+.icon-btn.del{color:var(--error);background:#fdecee;border-color:#f5c2c9}
+
+/* ===== Light surfaces ===== */
+.app{background:var(--bg);display:grid;grid-template-columns:240px 1fr;min-height:820px}
+.side{background:var(--forest);color:var(--on-forest);padding:22px 14px;font-size:13.5px}
+.side .brand{color:#fff;margin:0 8px 26px}
+.side .brand-mark{background:var(--accent)}
+.side h4{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#9fb0dc;margin:18px 10px 8px;font-weight:600}
+.side a{display:flex;align-items:center;gap:10px;color:#e3e8fb;text-decoration:none;padding:9px 10px;border-radius:10px}
+.side a.cur{background:#163f80;color:#fff;font-weight:600}
+.main{padding:26px 32px;min-width:0}
+.crumb{color:var(--muted);font-size:12.5px;margin:0 0 6px}
+.crumb a{color:var(--accent-ink);text-decoration:none}
+.cand-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.cand-head .av{width:56px;height:56px;border-radius:50%;background:var(--mint);color:var(--accent-ink);display:grid;place-items:center;font-weight:700;font-size:20px}
+.cand-head h1{margin:0;font-size:26px;letter-spacing:-.02em;line-height:1.15}
+.cand-head .sub{color:var(--muted);font-size:13px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--ink)}
+.badge.proc{background:#e3ecff;color:#1d4aa8}
+.badge.ok{background:#dff4ea;color:var(--ok)}
+.badge.ai{background:var(--mint);color:var(--accent-ink)}
+.head-acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:13px;font-weight:600;text-decoration:none}
+.btn.pri{background:var(--forest);border-color:var(--forest);color:#fff}
+.btn.acc{background:var(--accent-ink);border-color:var(--accent-ink);color:#fff}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.ltabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;flex-wrap:wrap}
+.ltabs a{padding:10px 12px;color:var(--muted);text-decoration:none;font-weight:500;font-size:13.5px;border-bottom:2px solid transparent;margin-bottom:-1px}
+.ltabs a.cur{color:var(--ink);border-color:var(--accent-ink)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.card h2{margin:0;font-size:16px;letter-spacing:-.01em}
+.card h3{margin:16px 0 6px;font-size:13.5px}
+.card .hd{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.card .hd .r{margin-left:auto;display:flex;gap:6px}
+.seg{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;color:var(--muted)}
+.seg button[aria-selected=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgb(3 42 94/.12)}
+.prose p{margin:0 0 10px;color:#26355e;max-width:70ch}
+.ul{margin:0;padding-left:18px}
+.ul li{margin:0 0 7px}
+.quote{display:block;margin-top:3px;color:var(--muted);font-size:12.5px}
+.quote a{color:var(--accent-ink);text-decoration:none;font-variant-numeric:tabular-nums}
+.callout{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--muted);margin-top:12px}
+.rubric{width:100%;border-collapse:collapse;font-size:13px}
+.rubric th,.rubric td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.rubric th{font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.stars{display:inline-flex;gap:3px}
+.stars button{width:28px;height:28px;border-radius:7px;border:1px solid var(--line);background:var(--paper);font-size:12px;font-weight:600;color:var(--muted)}
+.stars button.sel{background:var(--forest);color:#fff;border-color:var(--forest)}
+.field{display:block;margin:12px 0 0}
+.field span{display:block;font-size:12.5px;font-weight:600;margin-bottom:5px}
+.field textarea,.field select{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;color:var(--ink);background:var(--paper)}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;margin:0}
+.meta dt{color:var(--muted)}
+.meta dd{margin:0}
+
+/* Lobby */
+.lobby{background:var(--bg);min-height:820px;display:grid;grid-template-rows:auto 1fr}
+.lobby-top{display:flex;align-items:center;gap:14px;padding:16px 28px;background:var(--paper);border-bottom:1px solid var(--line)}
+.lobby-top .brand{color:var(--ink)}
+.lobby-top .brand-mark{background:var(--forest);color:#fff}
+.lobby-body{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(320px,1fr);gap:28px;padding:32px 40px;max-width:1240px;margin:0 auto;width:100%;align-items:start}
+.preview{position:relative;border-radius:16px;overflow:hidden;background:linear-gradient(160deg,#1c2f63,#0e1a3d 70%);aspect-ratio:16/10;display:grid;place-items:center;color:var(--d-ink)}
+.preview .avatar{width:112px;height:112px;border-radius:50%;background:#2b3f7c;display:grid;place-items:center;font-size:38px;font-weight:600}
+.preview .ctrls{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:10px}
+.preview .ctrls .ctl{background:rgb(16 31 69/.85)}
+.meter{position:absolute;left:14px;bottom:18px;display:flex;gap:3px;align-items:flex-end;height:22px}
+.meter i{width:4px;border-radius:2px;background:var(--d-accent)}
+.devices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.devices label{font-size:12px;font-weight:600;color:var(--muted)}
+.devices select{width:100%;margin-top:4px;border:1px solid var(--line);border-radius:10px;padding:8px;font:inherit;font-size:13px;background:var(--paper);color:var(--ink)}
+.checks{list-style:none;padding:0;margin:14px 0 0;display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.checks li{display:flex;gap:6px;align-items:center}
+.checks .ok{color:var(--ok)}
+.join-card h1{font-size:24px;letter-spacing:-.02em;margin:0 0 4px;line-height:1.2}
+.join-card .when{color:var(--muted);margin:0 0 16px}
+.consent{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--paper);margin:16px 0}
+.consent h2{font-size:14px;margin:0 0 6px}
+.consent p{margin:0 0 10px;font-size:13px;color:var(--muted)}
+.consent label{display:flex;gap:10px;align-items:flex-start;font-size:13px}
+.consent input{margin-top:3px;accent-color:var(--accent-ink);width:16px;height:16px}
+.wait{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--muted);margin-top:12px}
+.dotty{display:inline-flex;gap:4px}
+.dotty i{width:6px;height:6px;border-radius:50%;background:var(--accent-ink);opacity:.35}
+
+/* Dashboards */
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:28px;background:var(--bg)}
+.dash h2{font-size:15px;margin:0 0 12px}
+.icard{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;margin-bottom:12px}
+.icard .date{width:54px;text-align:center;border-radius:10px;background:var(--soft);padding:6px 0;line-height:1.1}
+.icard .date b{display:block;font-size:20px}
+.icard .date small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.icard h3{margin:0;font-size:14.5px}
+.icard p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+.icard .state{font-size:12px;margin-top:4px;display:flex;gap:6px;align-items:center}
+.icard .waiting{color:#b45309;font-weight:600}
+
+@media (max-width:1100px){
+  .room-body{grid-template-columns:1fr}
+  .tile.main{min-height:380px}
+  .grid2,.lobby-body,.dash{grid-template-columns:1fr}
+  .app{grid-template-columns:1fr}.side{display:none}
+  .left-meta{position:static}
+}
+@media (max-width:640px){
+  .view{padding:10px}
+  .pip{width:112px;height:84px;top:12px;bottom:auto;right:12px}
+  .tile .cam-note{display:none}
+  .pip .avatar{width:34px;height:34px;font-size:13px;margin-bottom:22px}
+  .pip .name-tag{font-size:11px;padding:2px 6px;left:6px;bottom:6px}
+  .tile.main{min-height:320px}
+  .tile.main > .avatar{width:88px;height:88px;font-size:30px}
+  .ptabs button svg{display:none}
+  .controls .lbl{display:none}
+  .devices{grid-template-columns:1fr}
+  .lobby-body{padding:18px}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8"/></symbol>
+    <symbol id="mic-off" viewBox="0 0 24 24"><path d="M2 2l20 20M9 9v2a3 3 0 0 0 5.1 2.1M15 9.3V5a3 3 0 0 0-5.9-.6M17 16.9A7 7 0 0 1 5 11v-1M19 10v1c0 .8-.1 1.5-.4 2.2M12 18v4M8 22h8"/></symbol>
+    <symbol id="cam" viewBox="0 0 24 24"><path d="M16 13l5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol>
+    <symbol id="cam-off" viewBox="0 0 24 24"><path d="M2 2l20 20M10.7 6H14a2 2 0 0 1 2 2v3.3l1 1 4.2-2.8a.5.5 0 0 1 .8.4v8.2M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2"/></symbol>
+    <symbol id="screen" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M9 10l3-3 3 3M12 7v6"/></symbol>
+    <symbol id="users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+    <symbol id="cc" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M10 10.5a2 2 0 1 0 0 3M17 10.5a2 2 0 1 0 0 3"/></symbol>
+    <symbol id="chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8a8 8 0 0 0 16 0v-3a2 2 0 0 0-4 0"/></symbol>
+    <symbol id="phone-off" viewBox="0 0 24 24"><path d="M10.7 13.3a16 16 0 0 0 3.4 2.6l1.3-1.3a2 2 0 0 1 2.1-.5c.8.3 1.7.5 2.6.6a2 2 0 0 1 1.7 2v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 3 4.2 2 2 0 0 1 5 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.8.6 2.6a2 2 0 0 1-.5 2.1L8.8 9.7M22 2 2 22"/></symbol>
+    <symbol id="leave" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+    <symbol id="note" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+    <symbol id="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="wifi" viewBox="0 0 24 24"><path d="M5 12.6a10 10 0 0 1 14 0M8.5 16.1a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 20 0M12 20h.01"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="video" viewBox="0 0 24 24"><path d="m22 8-6 4 6 4V8z"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></symbol>
+    <symbol id="dots" viewBox="0 0 24 24"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3.2"/></symbol>
+    <symbol id="speaker" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="thumb" viewBox="0 0 24 24"><path d="M7 10v12M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 7A2 2 0 0 1 17.5 21H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9z"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M3 21v-5h5"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></symbol>
+    <symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  </defs>
+</svg>
+
+<header class="mock-bar">
+  <div><strong>Marthire Interview Room</strong><small>Static interface proposal. Names, times and AI text are illustrative, and warm placeholder tiles stand in for live camera feeds.</small></div>
+  <nav class="mock-tabs" role="tablist" aria-label="Mock screens">
+    <button role="tab" aria-selected="true" data-view="v-emp">Employer: live room</button>
+    <button role="tab" aria-selected="false" data-view="v-lobby">Candidate: lobby</button>
+    <button role="tab" aria-selected="false" data-view="v-cand">Candidate: live room</button>
+    <button role="tab" aria-selected="false" data-view="v-after">Employer: assessment</button>
+    <button role="tab" aria-selected="false" data-view="v-dash">Dashboards: join</button>
+  </nav>
+</header>
+
+<!-- ================= EMPLOYER LIVE ROOM ================= -->
+<section class="view on" id="v-emp" aria-label="Employer live room">
+  <div class="frame">
+    <div class="room dark">
+      <div class="room-head">
+        <div class="room-title">
+          <span class="clock">12:59</span><span class="bar">|</span>
+          <b>Interview at Acme Logistics for Lead UX/UI Designer</b>
+        </div>
+        <div class="head-right">
+          <span class="chip live"><i></i>Live</span>
+          <span class="chip rec" title="Everyone consented in the lobby"><i></i>Transcribing (all consented)</span>
+          <span class="chip"><svg class="i" style="width:14px;height:14px"><use href="#lock"/></svg>Private room</span>
+        </div>
+      </div>
+
+      <div class="room-body">
+        <div class="stage">
+          <div class="tile main speaking" aria-label="Candidate video">
+            <span class="pin pin-abs" style="top:14px;left:14px">1</span>
+            <span class="cam-note">Candidate camera</span>
+            <div class="avatar">SD</div>
+            <div class="name-tag">Sara Doe</div>
+            <div class="tile pip copilot" aria-label="Marthire co-pilot (listening only)">
+              <div class="ring"><span>M</span></div>
+              <div class="name-tag">Marthire co-pilot · listening</div>
+            </div>
+          </div>
+          <div class="strip" aria-label="Interview team">
+            <div class="tile"><div class="avatar">CB</div><div class="name-tag">You (host)</div></div>
+            <div class="tile"><div class="avatar">PN</div><div class="name-tag"><svg class="i muted-ico" style="width:13px;height:13px"><use href="#mic-off"/></svg>Priya Nair</div></div>
+          </div>
+          <div class="controls" aria-label="Call controls">
+            <span class="pin">4</span>
+            <button class="ctl more" aria-label="More options"><svg class="i"><use href="#dots"/></svg></button>
+            <div class="ctl-group"><button class="ctl icon tog" aria-pressed="false" data-on="mic" data-off="mic-off" aria-label="Mute microphone"><svg class="i"><use href="#mic"/></svg></button><button class="ctl" aria-label="Choose microphone"><svg class="i" style="width:14px;height:14px"><use href="#chev"/></svg></button></div>
+            <div class="ctl-group"><button class="ctl icon" aria-label="Speaker volume"><svg class="i"><use href="#speaker"/></svg></button><button class="ctl" aria-label="Choose speaker"><svg class="i" style="width:14px;height:14px"><use href="#chev"/></svg></button></div>
+            <div class="ctl-group"><button class="ctl icon tog" aria-pressed="false" data-on="cam" data-off="cam-off" aria-label="Turn camera off"><svg class="i"><use href="#cam"/></svg></button><button class="ctl" aria-label="Choose camera"><svg class="i" style="width:14px;height:14px"><use href="#chev"/></svg></button></div>
+            <button class="ctl icon" aria-label="Share screen"><svg class="i"><use href="#screen"/></svg></button>
+            <button class="ctl" data-open="p-people" aria-label="People, 5 in the room"><svg class="i"><use href="#users"/></svg><span class="lbl">People</span><span class="tag" style="margin-left:2px">5</span></button>
+            <span class="sep"></span>
+            <button class="ctl ghost-danger" aria-label="Leave (the interview continues)"><svg class="i"><use href="#leave"/></svg><span class="lbl">Leave</span></button>
+            <button class="ctl end"><svg class="i"><use href="#phone-off"/></svg>End the interview</button>
+          </div>
+        </div>
+
+        <aside class="panel" aria-label="Interview team panel">
+          <div class="ptabs" role="tablist">
+            <button role="tab" aria-selected="true" data-pane="p-tr"><svg class="i" style="width:15px;height:15px"><use href="#cc"/></svg>Transcript</button>
+            <button role="tab" aria-selected="false" data-pane="p-ai"><svg class="i" style="width:15px;height:15px"><use href="#spark"/></svg>Co-pilot</button>
+            <button role="tab" aria-selected="false" data-pane="p-kit"><svg class="i" style="width:15px;height:15px"><use href="#list"/></svg>Kit</button>
+            <button role="tab" aria-selected="false" data-pane="p-notes"><svg class="i" style="width:15px;height:15px"><use href="#note"/></svg>Notes</button>
+            <button role="tab" aria-selected="false" data-pane="p-chat"><svg class="i" style="width:15px;height:15px"><use href="#chat"/></svg>Chat</button>
+            <button role="tab" aria-selected="false" data-pane="p-people"><svg class="i" style="width:15px;height:15px"><use href="#users"/></svg>People</button>
+          </div>
+          <div class="ppane on" id="p-tr" role="tabpanel">
+            <span class="pin">2</span>
+            <div class="tline"><div class="who">Christopher Bell <time>00:20</time></div><p>Thanks for making the time, Sara. Could you walk us through your background and what draws you to this role?</p></div>
+            <div class="tline"><div class="who">Sara Doe <time>00:45</time></div><p>I've spent ten years in product design, most recently leading the design system at Easypost. I focus on atomic design and getting designers and engineers to ship from the same components.</p></div>
+            <div class="tline"><div class="who">Christopher Bell <time>01:05</time></div><p>Can you go deeper into one project where you had a measurable impact?</p></div>
+            <div class="tline"><div class="who">Sara Doe <time>01:30</time></div><p>I led a team building a customer management tool across frontend and backend. Checkout time dropped by about 30% and conversions went up 15%.</p></div>
+            <div class="tline interim"><div class="who">Sara Doe <time>12:57</time></div><p>…and the research plan was split into two tracks so that…</p></div>
+          </div>
+          <div class="ppane" id="p-ai" role="tabpanel">
+            <p style="margin:0 0 12px;display:flex;gap:8px;align-items:center"><span class="pin">3</span><span class="ai-badge"><svg class="i" style="width:12px;height:12px"><use href="#spark"/></svg>AI suggestions</span><span style="color:var(--d-muted);font-size:12px">Only your team sees this panel.</span></p>
+            <div class="sugg">
+              <p>“How did you measure the 30% checkout improvement, and what was the baseline?”</p>
+              <p class="why">The claim at 01:30 has no method or baseline yet.</p>
+              <div class="acts"><button class="btn-s pri">Add to kit</button><button class="btn-s">Copy</button><button class="btn-s">Dismiss</button></div>
+            </div>
+            <div class="sugg">
+              <p>“Tell us about a time engineering pushed back on a design-system decision. What did you change?”</p>
+              <p class="why">The “Stakeholder influence” competency is not covered yet.</p>
+              <div class="acts"><button class="btn-s pri">Add to kit</button><button class="btn-s">Copy</button><button class="btn-s">Dismiss</button></div>
+            </div>
+            <h4 style="margin:16px 0 6px;font-size:13px">Rubric coverage</h4>
+            <ul class="cov">
+              <li>Design systems <span class="st done">Covered · 2 answers</span></li>
+              <li>Measurable impact <span class="st done">Covered · needs evidence</span></li>
+              <li>Stakeholder influence <span class="st gap">Not yet</span></li>
+              <li>Research practice <span class="st">In progress</span></li>
+              <li>Team leadership <span class="st gap">Not yet</span></li>
+            </ul>
+            <button class="btn-s pri" style="width:100%;padding:8px">Suggest follow-up from the last 2 minutes</button>
+          </div>
+          <div class="ppane kit" id="p-kit" role="tabpanel">
+            <ol>
+              <li>Walk us through your background. <small>Opening · asked 00:20</small></li>
+              <li>A project with measurable impact. <small>Measurable impact · asked 01:05</small></li>
+              <li>How do you decide what goes into a design system? <small>Design systems</small></li>
+              <li>A time you changed course after research. <small>Research practice</small></li>
+              <li>How do you grow designers on your team? <small>Team leadership</small></li>
+            </ol>
+            <p style="color:var(--d-muted);font-size:12px">Kit approved by Christopher Bell on 15 Dec. AI-drafted questions are edited before approval.</p>
+          </div>
+          <div class="ppane" id="p-notes" role="tabpanel">
+            <textarea class="notes-area" aria-label="Private notes">Strong systems thinking. Ask about the conversion attribution.</textarea>
+            <p style="color:var(--d-muted);font-size:12px">Private to you until you submit your scorecard. Saved automatically.</p>
+          </div>
+          <div class="ppane" id="p-chat" role="tabpanel">
+            <span class="pin">5</span>
+            <div class="chat-sys">Chat is visible to everyone in the room, including the candidate, and is saved with the interview.</div>
+            <div class="chat-msg"><div class="who">Christopher Bell <time>00:12</time></div><p>Welcome, Sara. We'll start in a minute.</p></div>
+            <div class="chat-msg"><div class="who">Sara Doe <time>06:40</time></div><p>Portfolio link: acme-portfolio.example/sara</p></div>
+            <div class="chat-sys">Transcription started by Christopher Bell · 00:15</div>
+            <div class="chat-msg mine"><div class="who">You <time>11:02</time></div><p>Thanks, we'll review it after the call.</p></div>
+            <div class="chat-input"><input aria-label="Message everyone" placeholder="Message everyone…"><button class="btn-s pri">Send</button></div>
+          </div>
+          <div class="ppane" id="p-people" role="tabpanel">
+            <span class="pin">6</span>
+            <ul class="people" aria-label="People in this interview">
+              <li><span class="av">SD</span><span class="who">Sara Doe <small>Candidate · camera on · consented</small></span><span class="acts"><button class="btn-s" aria-label="Mute Sara Doe">Mute</button><button class="btn-s" aria-label="Remove Sara Doe">Remove</button></span></li>
+              <li><span class="av">CB</span><span class="who">Christopher Bell (you) <small>Host · consented</small></span></li>
+              <li><span class="av">PN</span><span class="who">Priya Nair <small>Interviewer · muted · consented</small></span><span class="acts"><button class="btn-s">Mute</button><button class="btn-s">Remove</button></span></li>
+              <li><span class="av">AO</span><span class="who">Ada Okafor <span class="tag mod">Moderator</span><small>HR Manager · joined 08:31 · not on the panel</small></span><span class="acts"><button class="btn-s">Remove</button></span></li>
+              <li><span class="av" aria-hidden="true"><svg class="i" style="width:14px;height:14px"><use href="#cc"/></svg></span><span class="who">Marthire transcription <small>Transcribes consenting speakers only · never speaks</small></span><span class="acts"><button class="btn-s">Stop</button></span></li>
+            </ul>
+            <p style="color:var(--d-muted);font-size:12px;margin-top:12px">Only named panelists, the candidate and (when they join) owners or HR managers can enter. Removing someone revokes their access at once.</p>
+          </div>
+          <div class="panel-foot">AI output is advisory. People make every hiring decision.</div>
+        </aside>
+      </div>
+
+      <div class="room-foot"><b>Disclaimer:</b> this interview is run by Acme Logistics, which chooses the questions and makes every hiring decision. It is transcribed with everyone's consent; the transcript and co-pilot notes are visible only to Acme's hiring team and deleted after 90 days. <a href="#">Anyone can stop transcription at any time.</a></div>
+    </div>
+  </div>
+  <div class="notes">
+    <h3>Notes on the employer live room</h3>
+    <p><span class="pin">1</span><b>Stage.</b> Light, card-based layout following the reference image: a one-line header ("12:59 | Interview at … for …"), the candidate large with their name bottom-left, and the <b>Marthire co-pilot</b> in the picture-in-picture tile. The co-pilot only listens and suggests to the team; it never speaks or asks the candidate questions, and candidates never see this tile. The host and other panelists sit in the strip below. Whoever is speaking gets an outline; a "Reconnecting…" badge appears when the connection drops.</p>
+    <p><span class="pin">2</span><b>Live transcript.</b> Comes from the Marthire transcription agent over LiveKit's <code>lk.transcription</code> text streams. Interim text is shown in italics until it is final. Starts only when the host presses Start and everyone present has consented; it stops for everyone the moment anyone withdraws or someone without consent joins.</p>
+    <p><span class="pin">3</span><b>Co-pilot (employer only).</b> Follow-ups and rubric coverage come from <code>InterviewAssistant</code>. Nothing runs without a person: the button asks for a suggestion, and "Add to kit" saves it. No scores, and no candidate-facing AI.</p>
+    <p><span class="pin">4</span><b>Controls.</b> Compact buttons centred under the video, as in the reference: more options, microphone, speaker and camera (each with a ▾ device picker), screen share and the participant list. "Leave" only disconnects you. The outlined red "End the interview" closes the LiveKit room for everyone, ejects everyone and writes the audit entry (with a confirmation).</p>
+    <p><span class="pin">5</span><b>Chat.</b> Sent over a LiveKit data channel for speed and also saved in Laravel, so the record is complete. System lines show transcription and moderator events.</p>
+    <p><span class="pin">6</span><b>People.</b> Hosts and moderators can mute or remove. Removal calls LiveKit <code>RemoveParticipant</code>, which also revokes the token. An owner or HR manager joining without being named is labelled Moderator for everyone. The transcription agent is listed too, so nobody is captured silently.</p>
+  </div>
+</section>
+
+<!-- ================= CANDIDATE LOBBY ================= -->
+<section class="view" id="v-lobby" aria-label="Candidate lobby">
+  <div class="frame">
+    <div class="lobby">
+      <div class="lobby-top"><div class="brand"><span class="brand-mark">M</span>Marthire</div><span style="color:var(--muted);font-size:13px">Interview for Acme Logistics</span></div>
+      <div class="lobby-body">
+        <div>
+          <div class="preview" aria-label="Your camera preview">
+            <span class="pin pin-abs" style="top:14px;left:14px">1</span>
+            <div class="avatar">SD</div>
+            <div class="meter" aria-label="Microphone level"><i style="height:6px"></i><i style="height:12px"></i><i style="height:18px"></i><i style="height:10px"></i><i style="height:4px"></i></div>
+            <div class="ctrls">
+              <button class="ctl icon tog" aria-pressed="false" data-on="mic" data-off="mic-off" aria-label="Mute microphone"><svg class="i"><use href="#mic"/></svg></button>
+              <button class="ctl icon tog" aria-pressed="false" data-on="cam" data-off="cam-off" aria-label="Turn camera off"><svg class="i"><use href="#cam"/></svg></button>
+            </div>
+          </div>
+          <div class="devices">
+            <label>Camera<select><option>FaceTime HD Camera</option></select></label>
+            <label>Microphone<select><option>MacBook Air Microphone</option></select></label>
+            <label>Speaker<select><option>MacBook Air Speakers</option></select></label>
+          </div>
+          <ul class="checks" aria-label="Connection check">
+            <li class="ok"><svg class="i" style="width:15px;height:15px"><use href="#check"/></svg>Camera allowed</li>
+            <li class="ok"><svg class="i" style="width:15px;height:15px"><use href="#check"/></svg>Microphone allowed</li>
+            <li class="ok"><svg class="i" style="width:15px;height:15px"><use href="#check"/></svg>Network test passed</li>
+            <li><button class="btn" style="height:30px;font-size:12px">Play test sound</button></li>
+          </ul>
+        </div>
+        <div class="join-card">
+          <h1>Lead UX/UI Designer interview</h1>
+          <p class="when num">Tuesday 17 December · 14:00–14:45 (Africa/Lagos)<br>with Christopher Bell and Priya Nair, Acme Logistics</p>
+          <div class="consent">
+            <span class="pin">2</span>
+            <h2>Transcription and AI notes</h2>
+            <p>Acme would like to transcribe this interview. The hiring team may use AI to summarize the transcript. People at Acme make every hiring decision. The transcript is kept for 90 days and then deleted. You can say no and still take part in the interview. If you change your mind during it, transcription stops and everything already transcribed is deleted.</p>
+            <label><input type="radio" name="c" checked> I agree to the interview being transcribed</label>
+            <label style="margin-top:8px"><input type="radio" name="c"> Don't transcribe me</label>
+          </div>
+          <button class="btn pri" style="width:100%;height:46px;font-size:14.5px;justify-content:center"><svg class="i"><use href="#video"/></svg>Join interview</button>
+          <div class="wait"><span class="dotty"><i></i><i style="opacity:.6"></i><i style="opacity:.9"></i></span>Christopher is in the room and expecting you.</div>
+          <p style="font-size:12.5px;color:var(--muted);margin-top:16px">Having trouble? <a href="#" style="color:var(--accent-ink)">Join with audio only</a> · Contact Christopher Bell, +234 800 000 0000</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="notes">
+    <h3>Notes on the candidate lobby</h3>
+    <p><span class="pin">1</span><b>Device check before joining.</b> The browser asks for camera and microphone access only here, and only after the candidate clicks. If access is blocked, this area explains how to re-enable it in the browser. The network test uses LiveKit's connection check.</p>
+    <p><span class="pin">2</span><b>Consent per person.</b> The choice is stored with the notice version and time in <code>interview_consents</code> (append-only). If anyone present declines, transcription can't start. Opened from the signed, versioned link in the invitation email; a rescheduled interview makes the old link stop working.</p>
+    <p><b>Mobile.</b> The two columns stack below 1,100px. The candidate view is designed to work on a phone.</p>
+  </div>
+</section>
+
+<!-- ================= CANDIDATE LIVE ROOM ================= -->
+<section class="view" id="v-cand" aria-label="Candidate live room">
+  <div class="frame">
+    <div class="room dark">
+      <div class="room-head">
+        <div class="room-title"><span class="clock">12:59</span><span class="bar">|</span><b>Interview at Acme Logistics for Lead UX/UI Designer</b></div>
+        <div class="head-right"><span class="chip rec" title="You agreed to transcription in the lobby"><i></i>Transcribing</span></div>
+      </div>
+      <div class="room-body">
+        <div class="stage">
+          <div class="tile main speaking">
+            <span class="cam-note">Interviewer camera</span>
+            <div class="avatar">CB</div>
+            <div class="name-tag">Christopher Bell</div>
+            <div class="reconnect"><span class="pin" style="margin:0">1</span>Reconnecting… your audio continues</div>
+            <div class="tile pip"><div class="avatar">SD</div><div class="name-tag">You</div></div>
+          </div>
+          <div class="strip"><div class="tile"><div class="avatar">PN</div><div class="name-tag">Priya Nair</div></div></div>
+          <div class="controls" aria-label="Call controls">
+            <button class="ctl more" aria-label="More options"><svg class="i"><use href="#dots"/></svg></button>
+            <div class="ctl-group"><button class="ctl icon tog" aria-pressed="false" data-on="mic" data-off="mic-off" aria-label="Mute microphone"><svg class="i"><use href="#mic"/></svg></button><button class="ctl" aria-label="Choose microphone"><svg class="i" style="width:14px;height:14px"><use href="#chev"/></svg></button></div>
+            <div class="ctl-group"><button class="ctl icon" aria-label="Speaker volume"><svg class="i"><use href="#speaker"/></svg></button><button class="ctl" aria-label="Choose speaker"><svg class="i" style="width:14px;height:14px"><use href="#chev"/></svg></button></div>
+            <div class="ctl-group"><button class="ctl icon tog" aria-pressed="false" data-on="cam" data-off="cam-off" aria-label="Turn camera off"><svg class="i"><use href="#cam"/></svg></button><button class="ctl" aria-label="Choose camera"><svg class="i" style="width:14px;height:14px"><use href="#chev"/></svg></button></div>
+            <button class="ctl icon" aria-label="Share screen"><svg class="i"><use href="#screen"/></svg></button>
+            <button class="ctl icon" aria-label="Raise hand"><svg class="i"><use href="#hand"/></svg></button>
+            <button class="ctl end"><svg class="i"><use href="#leave"/></svg>Leave the interview</button>
+          </div>
+        </div>
+        <aside class="panel" aria-label="Interview details and transcript">
+          <div class="ptabs" role="tablist">
+            <button role="tab" aria-selected="true" data-pane="c-tr">Transcript</button>
+            <button role="tab" aria-selected="false" data-pane="c-info">Details</button>
+          </div>
+          <div class="ppane on" id="c-tr" role="tabpanel">
+            <span class="pin">2</span>
+            <div class="tline"><div class="who">Christopher Bell <time>01:05</time></div><p>Can you go deeper into one project where you had a measurable impact?</p></div>
+            <div class="tline"><div class="who">You <time>01:30</time></div><p>I led a team building a customer management tool across frontend and backend…</p></div>
+          </div>
+          <div class="ppane" id="c-info" role="tabpanel">
+            <dl class="meta" style="color:var(--d-ink)"><dt style="color:var(--d-muted)">Role</dt><dd>Lead UX/UI Designer</dd><dt style="color:var(--d-muted)">Time</dt><dd>14:00–14:45 Africa/Lagos</dd><dt style="color:var(--d-muted)">Contact</dt><dd>Christopher Bell</dd></dl>
+          </div>
+          <div class="panel-foot">Acme runs this interview and chooses the questions. Marthire provides the video room.</div>
+        </aside>
+      </div>
+      <div class="room-foot"><b>Disclaimer:</b> Marthire provides the video room. Acme Logistics runs this interview and decides its questions and outcome; <a href="#">Marthire does not influence the questions presented.</a> <button class="btn-s" style="margin-left:6px">Stop transcribing me</button></div>
+    </div>
+  </div>
+  <div class="notes">
+    <h3>Notes on the candidate live room</h3>
+    <p><span class="pin">1</span><b>Reconnection.</b> The SDK retries automatically. If the room token expires, the client gets a new one for the same identity and session. A page refresh rejoins the same session.</p>
+    <p><span class="pin">2</span><b>No AI panel.</b> Candidates see their own transcript (when they consented) and the interview details. They never see co-pilot output, notes or scorecards. "Leave" disconnects only the candidate; only the host can end the room.</p>
+  </div>
+</section>
+
+<!-- ================= EMPLOYER AFTER ================= -->
+<section class="view" id="v-after" aria-label="Employer assessment after the interview">
+  <div class="frame">
+    <div class="app">
+      <nav class="side" aria-label="Main">
+        <div class="brand"><span class="brand-mark">M</span>MartHIRE</div>
+        <h4>Overview</h4><a href="#"><svg class="i"><use href="#grid"/></svg>Dashboard</a>
+        <h4>Recruitment</h4><a href="#"><svg class="i"><use href="#file"/></svg>Jobs</a><a href="#" class="cur"><svg class="i"><use href="#users"/></svg>Candidates</a><a href="#"><svg class="i"><use href="#cal"/></svg>Interviews</a>
+      </nav>
+      <div class="main">
+        <p class="crumb"><a href="#">Candidates</a> / Lead UX/UI Designer</p>
+        <div class="cand-head">
+          <div class="av">SD</div>
+          <div><h1>Sara Doe</h1><div class="sub">Lead UX/UI Designer · APP-2026-0412 <span class="badge proc">Interview</span><span class="badge ok">Interview ended 14:43 · 43 min</span></div></div>
+          <div class="head-acts">
+            <button class="btn"><svg class="i"><use href="#video"/></svg>Watch recording</button>
+            <button class="btn pri"><svg class="i"><use href="#check"/></svg>Mark interview completed</button>
+          </div>
+        </div>
+        <nav class="ltabs"><a href="#">Overview</a><a href="#">Application</a><a href="#">Documents</a><a href="#" class="cur">Interviews</a><a href="#">Activity</a></nav>
+        <div class="grid2">
+          <div class="card">
+            <div class="hd">
+              <div class="seg ref" role="tablist"><button role="tab" aria-selected="true"><svg class="i" style="width:15px;height:15px"><use href="#spark"/></svg>Assessment</button><button role="tab" aria-selected="false"><svg class="i" style="width:15px;height:15px"><use href="#note"/></svg>Transcript</button></div>
+              <div class="r"><button class="icon-btn" aria-label="Regenerate summary"><svg class="i" style="width:15px;height:15px"><use href="#refresh"/></svg></button><button class="icon-btn del" aria-label="Delete summary"><svg class="i" style="width:15px;height:15px"><use href="#trash"/></svg></button></div>
+            </div>
+            <div class="rec-row">
+              <div class="rec-thumb" aria-label="Interview recording, 43 minutes"><span class="play"><svg class="i" style="width:16px;height:16px;fill:currentColor"><use href="#play"/></svg></span><time>43:00</time></div>
+              <div><a href="#">Sara Doe</a><br><span style="color:var(--muted);font-size:12.5px">17 Dec · 14:00–14:43 · recorded with consent</span><br><span class="badge ai" style="margin-top:6px"><svg class="i" style="width:12px;height:12px"><use href="#spark"/></svg>AI draft: check against the transcript</span></div>
+            </div>
+            <span class="pin">1</span>
+            <h2 class="h-ico"><svg class="i"><use href="#spark"/></svg>Interview assessment summary</h2>
+            <div class="prose" style="margin-top:8px">
+              <p>Sara has ten years of product design experience and most recently led the design system at Easypost. She described building a shared component library used by design and engineering, and a customer management tool. She credits that tool with about 30% faster checkout and a 15% rise in conversions; the baseline was not stated.</p>
+            </div>
+            <h3 class="h-ico ok"><svg class="i" style="width:16px;height:16px"><use href="#thumb"/></svg>Strengths, with evidence</h3>
+            <ul class="ul">
+              <li>Design-system leadership with shared ownership across teams.<span class="quote">“…getting designers and engineers to ship from the same components.” <a href="#">00:45</a></span></li>
+              <li>Ties design work to outcomes.<span class="quote">“Checkout time dropped by about 30%…” <a href="#">01:30</a></span></li>
+              <li>Structured research planning across two tracks.<span class="quote">“…split into two tracks so that…” <a href="#">12:57</a></span></li>
+            </ul>
+            <h3>Open questions</h3>
+            <ul class="ul">
+              <li>How the 30% and 15% figures were measured is unclear.</li>
+              <li>Stakeholder influence and team leadership were not covered. Consider them for the next round.</li>
+            </ul>
+            <div class="callout">Generated 14:44 by the AI assistant from the consented transcript (prompt v3). It contains no rating or recommendation: those come only from interviewers' scorecards. <a href="#" style="color:var(--accent-ink)">Report a problem with this summary</a></div>
+          </div>
+
+          <div class="card">
+            <span class="pin">2</span>
+            <h2>Your scorecard</h2>
+            <p style="color:var(--muted);font-size:12.5px;margin:4px 0 10px">Rate against the job rubric. Your scores are hidden from other interviewers until you submit.</p>
+            <table class="rubric">
+              <thead><tr><th>Competency</th><th>Rating</th></tr></thead>
+              <tbody>
+                <tr><td>Design systems</td><td><span class="stars"><button>1</button><button>2</button><button>3</button><button class="sel">4</button><button>5</button></span></td></tr>
+                <tr><td>Measurable impact</td><td><span class="stars"><button>1</button><button>2</button><button class="sel">3</button><button>4</button><button>5</button></span></td></tr>
+                <tr><td>Research practice</td><td><span class="stars"><button>1</button><button>2</button><button>3</button><button class="sel">4</button><button>5</button></span></td></tr>
+                <tr><td>Stakeholder influence</td><td style="color:var(--muted)">Not assessed</td></tr>
+              </tbody>
+            </table>
+            <label class="field"><span>Recommendation (yours)</span><select><option>Choose…</option><option>Strong yes</option><option>Yes</option><option>No</option><option>Strong no</option></select></label>
+            <label class="field"><span>Notes</span><textarea rows="3">Strong systems thinking. Follow up on how the conversion numbers were attributed.</textarea></label>
+            <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn acc">Submit scorecard</button><button class="btn">Save draft</button></div>
+            <p style="font-size:12px;color:var(--muted);margin:14px 0 0">Moving the candidate to Selected or Rejected is a separate step, done by a person with permission to move candidates.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="notes">
+    <h3>Notes on the employer assessment</h3>
+    <p><span class="pin">1</span><b>Assessment / Transcript</b> (matches the reference image: filled and outlined toggles, a recording thumbnail, regenerate and delete icons, and sparkle and thumbs-up section headings). The summary is clearly labelled as an AI draft. Every strength has a quote and a timestamp that jumps to that point in the transcript. There is no AI score or hire recommendation. Visible to members with <code>view_candidates</code>; AI actions need the <code>useAssistant</code> permission.</p>
+    <p><span class="pin">2</span><b>Scorecard.</b> Fills the gap behind the existing <code>submit_evaluations</code> and <code>view_all_evaluations</code> permissions: one scorecard per interviewer, scored against the job rubric. "Mark interview completed" and pipeline moves keep their current confirmation flows.</p>
+  </div>
+</section>
+
+<!-- ================= DASHBOARDS ================= -->
+<section class="view" id="v-dash" aria-label="Join from dashboards">
+  <div class="frame">
+    <div class="dash">
+      <div>
+        <h2>Employer dashboard: today's interviews</h2>
+        <div class="icard">
+          <div class="date num"><b>17</b><small>Dec</small></div>
+          <div><h3>Sara Doe · Lead UX/UI Designer</h3><p class="num">14:00–14:45 · Marthire room · Panel: you, Priya Nair</p><div class="state waiting"><span class="dotty"><i style="opacity:1"></i></span>Candidate is waiting in the lobby</div></div>
+          <a class="btn pri" href="#"><svg class="i"><use href="#video"/></svg>Join room</a>
+        </div>
+        <div class="icard">
+          <div class="date num"><b>17</b><small>Dec</small></div>
+          <div><h3>Tunde Ade · Backend Engineer</h3><p class="num">16:30–17:15 · Marthire room</p><div class="state" style="color:var(--muted)">The room opens 15 minutes before the start</div></div>
+          <div style="display:flex;gap:8px"><a class="btn" href="#"><svg class="i"><use href="#spark"/></svg>Prepare kit</a><button class="btn" disabled>Join room</button></div>
+        </div>
+        <div class="icard">
+          <div class="date num"><b>18</b><small>Dec</small></div>
+          <div><h3>Mei Lin · Product Manager</h3><p class="num">10:00–10:45 · Google Meet (external)</p><div class="state" style="color:var(--muted)">Candidate confirmed</div></div>
+          <a class="btn" href="#">Open Meet link</a>
+        </div>
+      </div>
+      <div>
+        <h2>Applicant dashboard: my interviews</h2>
+        <div class="icard">
+          <div class="date num"><b>17</b><small>Dec</small></div>
+          <div><h3>Acme Logistics · Lead UX/UI Designer</h3><p class="num">14:00–14:45 (Africa/Lagos) · Online, Marthire room</p><div class="state" style="color:var(--ok)"><svg class="i" style="width:14px;height:14px"><use href="#check"/></svg>You confirmed this interview</div></div>
+          <a class="btn pri" href="#"><svg class="i"><use href="#video"/></svg>Check devices &amp; join</a>
+        </div>
+        <p style="font-size:12.5px;color:var(--muted);max-width:60ch">The button links to <code>client/interviews/{id}/join</code>. That route checks that the signed-in applicant owns the application, then redirects to a freshly signed, versioned room URL. Before the room opens, the button reads "Opens at 13:45". The invitation email reaches the same lobby for applicants who aren't signed in.</p>
+      </div>
+    </div>
+  </div>
+  <div class="notes">
+    <h3>Notes on the join entry points</h3>
+    <p><b>Employers</b> join from the dashboard, the candidate's Interviews tab, and (later) the Interviews list. "Candidate is waiting" comes from LiveKit's <code>participant_joined</code> webhook and refreshes the dashboard through the existing live-table updates (Reverb, or polling when Reverb isn't running).</p>
+    <p><b>External platforms are still supported.</b> Google Meet, Zoom and Teams interviews keep their "Open link" behaviour, so nothing changes for organizations that prefer them.</p>
+  </div>
+</section>
+
+<script>
+// Mock-only interactions: screen tabs, panel tabs, toggle buttons, rating chips.
+document.querySelectorAll('.mock-tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.mock-tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === b.dataset.view));
+  window.scrollTo({top: 0});
+}));
+document.querySelectorAll('.ptabs').forEach(group => group.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+  const panel = group.closest('.panel');
+  group.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b));
+  panel.querySelectorAll('.ppane').forEach(p => p.classList.toggle('on', p.id === b.dataset.pane));
+})));
+document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => {
+  const tab = b.closest('.room').querySelector('.ptabs button[data-pane="' + b.dataset.open + '"]');
+  if (tab) { tab.click(); tab.scrollIntoView({block: 'nearest', inline: 'nearest'}); }
+}));
+document.querySelectorAll('.seg').forEach(group => group.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+  group.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b));
+})));
+document.querySelectorAll('.tog').forEach(b => b.addEventListener('click', () => {
+  const off = b.getAttribute('aria-pressed') !== 'true';
+  b.setAttribute('aria-pressed', off);
+  b.classList.toggle('tog-off', off);
+  b.querySelector('use').setAttribute('href', '#' + (off ? b.dataset.off : b.dataset.on));
+  const lbl = b.querySelector('.lbl');
+  if (lbl && b.dataset.on === 'mic') lbl.textContent = off ? 'Unmute' : 'Mute';
+  if (lbl && b.dataset.on === 'cam') lbl.textContent = off ? 'Camera off' : 'Camera';
+}));
+document.querySelectorAll('.stars').forEach(s => s.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+  s.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b));
+})));
+</script>
+</body>
+</html>

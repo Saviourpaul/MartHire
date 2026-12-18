@@ -18,7 +18,7 @@
         <section class="nw-hero" aria-labelledby="home-heading">
             <div class="nw-container nw-hero__grid">
                 <div class="nw-hero__copy">
-                    <h1 id="home-heading">One platform to manage<br><em><span class="nw-hero__recruitment">Recruitment</span> across African
+                    <h1 id="home-heading">One platform to manage<br><em><span class="nw-hero__recruitment">recruitment</span> across African
                             businesses,</em><br>and international organizations.</h1>
                     <p class="nw-copy">Marthire helps organizations keep job vacancies, applications, applicant records,
                         and candidate progression in one structured recruitment workspace.</p>

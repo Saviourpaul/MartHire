@@ -7,12 +7,13 @@ use App\Models\AccountDeletionLifecycle;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
 
 class AccountDeletionController extends Controller
 {
     public function index(Request $request): Response
     {
-        abort_unless($request->user()?->isAdmin(), 403);
+        Gate::forUser($request->user())->authorize('viewAccountDeletions', User::class);
 
         $allowedStatuses = ['scheduled', 'completed', 'cancelled'];
         $status = (string) $request->query('status', '');

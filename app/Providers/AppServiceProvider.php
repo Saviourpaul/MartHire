@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Services\VideoRoom\FakeVideoRoomProvider;
+use App\Services\VideoRoom\LiveKitRoomProvider;
+use App\Services\VideoRoom\VideoRoomProvider;
 use App\Models\ApplicationForm;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
@@ -18,13 +21,13 @@ use App\Support\OrganizationContext;
 use App\Support\OrganizationPermissions;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\View\FileViewFinder;
 use Illuminate\View\View as ViewInstance;
 
 class AppServiceProvider extends ServiceProvider
@@ -41,6 +44,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(PhoneNumberService::class);
         $this->app->scoped(PlatformSettingsService::class);
         $this->app->scoped(UserPreferencesService::class);
+
+        // The interview room's video service: LiveKit Cloud, or the in-memory fake.
+        $this->app->singleton(VideoRoomProvider::class, fn ($app) => config('interviews.room.driver') === 'fake'
+            ? new FakeVideoRoomProvider
+            : $app->make(LiveKitRoomProvider::class));
     }
 
     /**
@@ -48,6 +56,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // N+1 guard: the suite fails on any lazy-loaded relation in a multi-row
+        // result, so new N+1 queries surface in tests instead of in production.
+        Model::preventLazyLoading($this->app->runningUnitTests());
+
         // Register mail view namespace for email templates
         $this->app->make('view')->getFinder()->addNamespace('mail', [
             resource_path('views/vendor/mail/html'),
@@ -95,8 +107,9 @@ class AppServiceProvider extends ServiceProvider
         View::composer('components.layout', function (ViewInstance $view): void {
             $context = app(OrganizationContext::class);
             $user = request()->user();
+            // InitializeOrganizationContext already loaded the memberships for this request.
             $memberships = $user?->isOrganization()
-                ? OrganizationMember::withoutGlobalScope(OrganizationScope::class)->with('organization')
+                ? request()->attributes->get('organizationMemberships') ?? OrganizationMember::withoutGlobalScope(OrganizationScope::class)->with('organization')
                     ->where('user_id', $user->id)->where('status', 'active')->orderBy('id')->get()
                 : collect();
             $view->with([

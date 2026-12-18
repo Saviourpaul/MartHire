@@ -73,7 +73,7 @@ class OrganizationOnboardingController extends Controller
             'settings' => $settings,
             'roleOptions' => $roles,
             'canCreateJob' => $request->user()->can('create', Job::class),
-            'story' => $this->storyFor($progress->current_step),
+            'panel' => $this->panelFor($progress->current_step),
             'onboardingInitialState' => [
                 'companyName' => old('name', $organization->name),
                 'about' => old('about', $settings->about),
@@ -94,9 +94,7 @@ class OrganizationOnboardingController extends Controller
 
         if ($request->expectsJson()) {
             return response()->json([
-                'stageHtml' => view('organisations.onboarding.stage', $viewData + [
-                    'onboardingVersion' => 'legacy',
-                ])->render(),
+                'stageHtml' => view('organisations.onboarding.stage', $viewData)->render(),
                 'step' => $progress->current_step,
                 'progressLabel' => __('Step :current of :total · :label', [
                     'current' => $viewData['currentStepNumber'],
@@ -110,95 +108,6 @@ class OrganizationOnboardingController extends Controller
         }
 
         return view('organisations.onboarding.show', $viewData);
-    }
-
-    public function showV2(Request $request): View|RedirectResponse|JsonResponse
-    {
-        [$organization, $membership] = $this->activeOrganization($request);
-        $progress = $this->onboarding->reconcile($membership, $this->onboarding->initialize($membership));
-        if ($progress->isComplete()) {
-            if ($request->expectsJson()) {
-                return response()->json(['redirectUrl' => route('organisations.dashboard')]);
-            }
-
-            return to_route('organisations.dashboard');
-        }
-
-        $settings = app(OrganizationSettingsService::class)->forOrganization($organization);
-        $stepLabels = [
-            'welcome' => __('Welcome'),
-            'profile' => __('Company profile'),
-            'team' => __('Invite team'),
-            'finish' => __('Ready'),
-        ];
-        $steps = $this->onboarding->stepsFor($membership);
-        $currentStepIndex = array_search($progress->current_step, $steps, true);
-        $stepCount = count($steps);
-        $roles = OrganizationRole::cases();
-        if ($membership->role !== OrganizationRole::Owner) {
-            $roles = array_values(array_filter($roles, fn (OrganizationRole $role): bool => $role !== OrganizationRole::Owner));
-        }
-
-        $viewData = [
-            'organization' => $organization,
-            'membership' => $membership,
-            'progress' => $progress,
-            'steps' => $steps,
-            'currentStep' => $progress->current_step,
-            'stepLabels' => $stepLabels,
-            'currentStepNumber' => $currentStepIndex === false ? 1 : $currentStepIndex + 1,
-            'stepCount' => $stepCount,
-            'progressPercent' => $currentStepIndex === false || $stepCount === 0
-                ? 0
-                : (int) round((($currentStepIndex + 1) / $stepCount) * 100),
-            'focusOptions' => $this->onboarding->focusOptions(),
-            'settings' => $settings,
-            'roleOptions' => $roles,
-            'canCreateJob' => $request->user()->can('create', Job::class),
-            'story' => $this->storyFor($progress->current_step),
-            'onboardingInitialState' => [
-                'companyName' => old('name', $organization->name),
-                'about' => old('about', $settings->about),
-                'industry' => old('industry', $settings->industry),
-                'size' => old('organization_size', $settings->organization_size),
-                'primary' => $settings->brand_primary_color ?: '#006b43',
-                'accent' => $settings->brand_accent_color ?: '#c9f542',
-                'logo' => $settings->companyLogoUrl(),
-                'removeSavedImage' => (bool) old('remove_company_logo'),
-                'imageMessages' => [
-                    'invalidType' => __('Choose a JPG, PNG, or WebP image.'),
-                    'tooLarge' => __('Choose an image smaller than 2 MB.'),
-                    'previewFailed' => __('This image could not be previewed. Choose another file.'),
-                ],
-                'invitees' => old('invitees', [['email' => '', 'role' => 'recruiter']]),
-            ],
-        ];
-
-        if ($request->expectsJson()) {
-            return response()->json([
-                'stageHtml' => view('organisations.onboarding.stage', $viewData + [
-                    'onboardingVersion' => 'v2',
-                ])->render(),
-                'stepperHtml' => view('organisations.onboarding.stage', [
-                    'onboardingVersion' => 'v2',
-                    'renderPart' => 'stepper',
-                    'steps' => $steps,
-                    'currentStep' => $progress->current_step,
-                    'stepLabels' => $stepLabels,
-                ])->render(),
-                'step' => $progress->current_step,
-                'progressLabel' => __('Step :current of :total · :label', [
-                    'current' => $viewData['currentStepNumber'],
-                    'total' => $stepCount,
-                    'label' => $stepLabels[$progress->current_step] ?? __('Organization setup'),
-                ]),
-                'progressPercent' => $viewData['progressPercent'],
-                'progressValue' => $viewData['currentStepNumber'],
-                'progressMax' => $stepCount,
-            ]);
-        }
-
-        return view('organisations.onboarding.v2', $viewData);
     }
 
     public function saveWelcome(Request $request): RedirectResponse|JsonResponse
@@ -265,7 +174,7 @@ class OrganizationOnboardingController extends Controller
 
             return response()->json([
                 'transitioned' => ! $failed,
-                'showUrl' => $failed ? null : route($this->onboardingShowRoute($request)),
+                'showUrl' => $failed ? null : route('organisations.onboarding.show'),
                 'message' => $failed ? 'Some invitations need attention. Successful invitations were kept.' : 'Hiring team invitations sent.',
                 'type' => $failed ? 'warning' : 'success',
                 'inviteResults' => $results,
@@ -273,7 +182,7 @@ class OrganizationOnboardingController extends Controller
             ]);
         }
 
-        $response = to_route($this->onboardingShowRoute($request))
+        $response = to_route('organisations.onboarding.show')
             ->with('inviteResults', $results)
             ->with($failed ? 'warning' : 'success', $failed ? 'Some invitations need attention. Successful invitations were kept.' : 'Hiring team invitations sent.');
 
@@ -341,65 +250,55 @@ class OrganizationOnboardingController extends Controller
     {
         if ($request->expectsJson()) {
             return response()->json(array_merge([
-                'showUrl' => route($this->onboardingShowRoute($request)),
+                'showUrl' => route('organisations.onboarding.show'),
                 'message' => $message,
                 'type' => $type,
             ], $extra));
         }
 
-        $response = to_route($this->onboardingShowRoute($request));
+        $response = to_route('organisations.onboarding.show');
 
         return $message === null ? $response : $response->with($type, $message);
     }
 
-    private function onboardingShowRoute(Request $request): string
+    /** @return array{icon: string, title: string, text: string, points: list<string>} */
+    private function panelFor(string $step): array
     {
-        return $request->routeIs('organisations.onboarding.v2.*')
-            ? 'organisations.onboarding.v2.show'
-            : 'organisations.onboarding.show';
-    }
-
-    /** @return array{title: string, description: string, caption: string, heroImage: string, heroImageSrcset: string} */
-    private function storyFor(string $step): array
-    {
-        $story = match ($step) {
+        return match ($step) {
             'profile' => [
-                'title' => __('Give your hiring workspace a home.'),
-                'description' => __('Add the details candidates and teammates need to recognize your organization.'),
-                'caption' => __('Your organization profile is saved to this workspace.'),
-                'photo' => 'photo-1758876017768-458c975e92ed',
+                'icon' => 'briefcase',
+                'title' => __('Give your hiring workspace a home'),
+                'text' => __('Candidates see this name and logo on your jobs, career page, and messages.'),
+                'points' => [
+                    __('Only the organization name is required.'),
+                    __('Industry, size, and description can be added later in Settings.'),
+                ],
             ],
             'team' => [
-                'title' => __('Bring the right people into the process.'),
-                'description' => __('Invite teammates with the access they need, then review candidates together.'),
-                'caption' => __('You can change team access any time.'),
-                'photo' => 'photo-1758876203026-99a024dc43b9',
+                'icon' => 'users',
+                'title' => __('Hire together, with the right access'),
+                'text' => __('Each teammate gets an emailed invitation and only the permissions of the role you choose.'),
+                'points' => [
+                    __('Invite up to 10 people at once.'),
+                    __('Roles and access can be changed later from Team.'),
+                ],
             ],
             'finish' => [
-                'title' => __('Make your next great hire together.'),
-                'description' => __('Your team can move from a new opening to a confident hiring decision in one place.'),
-                'caption' => __('Your workspace is ready for its first job.'),
-                'photo' => 'photo-1758691737138-7b9b1884b1db',
+                'icon' => 'check-circle',
+                'title' => __('Ready for your first opening'),
+                'text' => __('Post a job, share your career page, and review candidates in one place.'),
+                'points' => [],
             ],
             default => [
-                'title' => __('Build a team that moves your mission forward.'),
-                'description' => __('Set up your hiring workspace, bring your team together, and keep every candidate moving with clarity.'),
-                'caption' => __('One clear workspace for every hiring decision.'),
-                'photo' => 'photo-1681993302983-96d079223a70',
+                'icon' => 'spark',
+                'title' => __('A workspace shaped around how you hire'),
+                'text' => __('Your answer tailors the setup suggestions you see. It never limits what you can do.'),
+                'points' => [
+                    __('Takes about two minutes.'),
+                    __('Every step after this one can be skipped.'),
+                ],
             ],
         };
-
-        $image640 = asset("images/{$story['photo']}-640.jpg");
-        $image960 = asset("images/{$story['photo']}-960.jpg");
-        $image1600 = asset("images/{$story['photo']}-1600.jpg");
-
-        return [
-            'title' => $story['title'],
-            'description' => $story['description'],
-            'caption' => $story['caption'],
-            'heroImage' => $image1600,
-            'heroImageSrcset' => "{$image640} 640w, {$image960} 960w, {$image1600} 1600w",
-        ];
     }
 
     /** @return array{Organization, OrganizationMember} */

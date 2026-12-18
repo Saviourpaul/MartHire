@@ -71,7 +71,8 @@ class CandidateReviewService
         $location = array_unique(array_filter([
             $values['city'] ?: $values['local_government_area'], $values['state'], $values['country'],
         ]));
-        $avatarUrl = $this->avatarUrl($values['profile_image_path']);
+        // Only the photo submitted with this application is shown to reviewers.
+        $avatarUrl = app(ProfilePhotoStore::class)->applicationUrl($application);
         unset($values['profile_image_path']);
 
         return [
@@ -86,17 +87,6 @@ class CandidateReviewService
             'location_without_country' => implode(', ', $locality),
             'country_data' => $country,
         ];
-    }
-
-    private function avatarUrl(?string $path): ?string
-    {
-        // Only a relative, allow-listed public image key may reach the URL service.
-        if ($path === null || preg_match('/[\x00-\x1f\x7f:%\\\\?#]/', $path) || str_starts_with($path, '/')
-            || in_array('..', explode('/', $path), true) || in_array('.', explode('/', $path), true)) {
-            return null;
-        }
-
-        return app(PublicMediaUrl::class)->url($path);
     }
 
     private function pipeline(ApplicationForm $application, Collection $histories): array

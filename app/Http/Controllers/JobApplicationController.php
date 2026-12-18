@@ -12,6 +12,7 @@ use App\Models\UserIdentificationDocument;
 use App\Services\ApplicantProfileChecklistService;
 use App\Services\ApplicantProfileService;
 use App\Services\ApplicationFormService;
+use App\Services\Billing\PlanLimits;
 use App\Services\LocationService;
 use App\Services\PublicJobService;
 use App\Support\ApplicationUploadLimits;
@@ -59,6 +60,11 @@ class JobApplicationController extends Controller
             return redirect()
                 ->route('client.applications.show', $existingApplication)
                 ->with('info', 'You have already applied for this job.');
+        }
+
+        if (! app(PlanLimits::class)->acceptsMoreApplications($job)) {
+            return redirect()->route('jobs.show', $job)
+                ->with('info', 'This role has reached its application limit for this month. Please check back later.');
         }
 
         $locations = app(LocationService::class);

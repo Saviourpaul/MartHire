@@ -1,0 +1,133 @@
+/* ==========================================================================
+   Public-page motion
+   --------------------------------------------------------------------------
+   Everything here only applies when the visitor has not asked for reduced
+   motion. Hidden reveal states exist only on elements that resources/js/motion.js
+   marked with [data-reveal], so without JavaScript nothing is ever hidden.
+   Motion is short, rises a few pixels and never moves layout, so it costs
+   nothing on scroll (opacity and transform only).
+   ========================================================================== */
+
+:root {
+    --nw-ease-out: cubic-bezier(.2, .7, .2, 1);
+    --nw-rise: 18px;
+}
+
+@keyframes nw-rise {
+    from {
+        opacity: 0;
+        transform: translate3d(0, var(--nw-rise), 0);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes nw-settle {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 10px, 0) scale(.985);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    /* 1. Hero entrance: headline, copy and actions arrive in reading order. */
+    :is(.nw-hero__copy, .nw-interior-hero, .nw-services-hero__copy, .nw-contact-hero__copy, .nw-jobs-hero > .nw-container, .nw-how-hero > .nw-container)> * {
+        animation: nw-rise .7s var(--nw-ease-out) both;
+    }
+
+    :is(.nw-hero__copy, .nw-interior-hero, .nw-services-hero__copy, .nw-contact-hero__copy, .nw-jobs-hero > .nw-container, .nw-how-hero > .nw-container)> :nth-child(2) {
+        animation-delay: 80ms;
+    }
+
+    :is(.nw-hero__copy, .nw-interior-hero, .nw-services-hero__copy, .nw-contact-hero__copy, .nw-jobs-hero > .nw-container, .nw-how-hero > .nw-container)> :nth-child(3) {
+        animation-delay: 160ms;
+    }
+
+    :is(.nw-hero__copy, .nw-interior-hero, .nw-services-hero__copy, .nw-contact-hero__copy, .nw-jobs-hero > .nw-container, .nw-how-hero > .nw-container)> :nth-child(n + 4) {
+        animation-delay: 240ms;
+    }
+
+    :is(.nw-hero__search, .nw-about-visual, .nw-services-hero__visual, .nw-contact-hero__visual) {
+        animation: nw-settle .9s var(--nw-ease-out) .2s both;
+    }
+
+    /* 2. Scroll reveals (see resources/js/motion.js for what is revealed). */
+    [data-reveal] {
+        opacity: 0;
+        transform: translate3d(0, var(--nw-rise), 0);
+        transition:
+            opacity .6s var(--nw-ease-out) var(--nw-reveal-delay, 0ms),
+            transform .7s var(--nw-ease-out) var(--nw-reveal-delay, 0ms);
+    }
+
+    [data-reveal].is-revealed {
+        opacity: 1;
+        transform: none;
+    }
+
+    /* How it works: product screens settle in just after their copy, and the
+       timeline between steps draws as each step arrives. */
+    .nw-how-feature[data-reveal] .nw-shot,
+    .nw-how-step[data-reveal] .nw-shot {
+        opacity: 0;
+        transform: translate3d(0, 22px, 0) scale(.98);
+        transition: opacity .7s var(--nw-ease-out) .12s, transform .9s var(--nw-ease-out) .12s;
+    }
+
+    .nw-how-step[data-reveal] .nw-how-step__inset {
+        transition-delay: .32s;
+    }
+
+    .nw-how-feature[data-reveal].is-revealed .nw-shot,
+    .nw-how-step[data-reveal].is-revealed .nw-shot {
+        opacity: 1;
+        transform: none;
+    }
+
+    .nw-how-step[data-reveal]::before {
+        transform: scaleY(0);
+        transform-origin: top;
+        transition: transform 1s var(--nw-ease-out) .25s;
+    }
+
+    .nw-how-step[data-reveal].is-revealed::before {
+        transform: none;
+    }
+
+    .nw-how-step[data-reveal] .nw-how-step__number {
+        transform: scale(.6);
+        transition: transform .5s cubic-bezier(.3, 1.5, .5, 1) .1s;
+    }
+
+    .nw-how-step[data-reveal].is-revealed .nw-how-step__number {
+        transform: none;
+    }
+
+    /* 3. Page transitions: same-origin navigations cross-fade while the header
+       stays put (browsers without view transitions navigate normally). */
+        .nw-header {
+            view-transition-name: nw-site-header;
+        }
+
+        ::view-transition-old(root),
+        ::view-transition-new(root) {
+            animation-duration: .24s;
+            animation-timing-function: var(--nw-ease-out);
+        }
+}
+
+@media print {
+    [data-reveal],
+    [data-reveal] .nw-shot {
+        opacity: 1 !important;
+        transform: none !important;
+    }
+}

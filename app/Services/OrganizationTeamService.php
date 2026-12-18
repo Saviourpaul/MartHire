@@ -14,6 +14,7 @@ use App\Models\Scopes\OrganizationScope;
 use App\Models\TeamInvitation;
 use App\Models\User;
 use App\Notifications\TeamInvitationNotification;
+use App\Services\Billing\PlanLimits;
 use App\Support\OrganizationContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -58,6 +59,9 @@ class OrganizationTeamService
                 ->where('email', $email)
                 ->where('status', TeamInvitationStatus::Pending->value)
                 ->update(['status' => TeamInvitationStatus::Revoked->value]);
+
+            // After revoking a previous invite to this email, so re-sending never needs a second seat.
+            app(PlanLimits::class)->assertCanInviteMember($organization);
 
             $token = Str::random(64);
             $invitation = TeamInvitation::create([

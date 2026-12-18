@@ -172,6 +172,9 @@
 }
 
 .nw-footer__legal a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
     color: var(--nw-muted);
     font-size: 13px;
     text-underline-offset: 3px;

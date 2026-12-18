@@ -23,12 +23,12 @@
     "src": "public/asset/marthire/how-it-works/cta-bg.png"
   },
   "resources/css/app.css": {
-    "file": "assets/app-fACuYyJk.css",
+    "file": "assets/app-Dgj6MwSR.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-DwoKftBL.js",
+    "file": "assets/app-7xrM2sdV.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -64,5 +64,11 @@
     "name": "international-phone",
     "src": "resources/js/international-phone.js",
     "isDynamicEntry": true
+  },
+  "resources/js/interview-room.js": {
+    "file": "assets/interview-room-eD-OINAA.js",
+    "name": "interview-room",
+    "src": "resources/js/interview-room.js",
+    "isEntry": true
   }
 }

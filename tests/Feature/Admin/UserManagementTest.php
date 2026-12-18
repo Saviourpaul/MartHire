@@ -81,6 +81,18 @@ test('admin can change a user\'s role and status', function () {
     expect($target->fresh()->role)->toBe(UserRole::Admin);
 });
 
+test('admin cannot turn an applicant into an organization outside the demo request flow', function () {
+    $admin = User::factory()->admin()->create();
+    $target = User::factory()->applicant()->create();
+
+    $this->actingAs($admin)->patch(route('admin.users.update', $target), [
+        'role' => UserRole::Organization->value,
+        'status' => UserStatus::Active->value,
+    ])->assertSessionHasErrors();
+
+    expect($target->fresh()->role)->toBe(UserRole::Applicant);
+});
+
 test('admin can suspend and reactivate a user', function () {
     $admin = User::factory()->admin()->create();
     $target = User::factory()->create();

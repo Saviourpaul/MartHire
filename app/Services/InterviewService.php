@@ -12,6 +12,7 @@ use App\Models\ApplicationForm;
 use App\Models\Interview;
 use App\Models\Organization;
 use App\Models\User;
+use App\Services\Billing\PlanLimits;
 use App\Support\OrganizationContext;
 use Carbon\CarbonImmutable;
 use DateTimeZone;
@@ -33,6 +34,9 @@ class InterviewService
         private ActivityLogger $activityLogger,
         private OrganizationContext $context,
         private WorkflowNotificationService $notifications,
+        private PlanLimits $planLimits,
+        private InterviewPanelService $panel,
+        private InterviewRoomSessionService $roomSessions,
     ) {}
 
     /** @param array<string, mixed> $data */
@@ -73,6 +77,10 @@ class InterviewService
             if ($platform === null) {
                 throw ValidationException::withMessages(['platform' => 'Choose a valid online interview platform.']);
             }
+
+            if ($platform->isBuiltInRoom() && ! $this->planLimits->allows($application->organization, 'interview_room')) {
+                throw ValidationException::withMessages(['platform' => __('The Marthire Interview Room is included in the Starter and Pro plans. Upgrade in Billing, or choose another platform.')]);
+            }
         }
 
         return new Interview([
@@ -81,7 +89,7 @@ class InterviewService
             'application_form_id' => $application->id,
             'mode' => $mode,
             'platform' => $platform,
-            'meeting_link' => $mode === InterviewMode::Online ? ($data['meeting_link'] ?? null) : null,
+            'meeting_link' => $mode === InterviewMode::Online && ! $platform?->isBuiltInRoom() ? ($data['meeting_link'] ?? null) : null,
             'venue_name' => $mode === InterviewMode::Onsite ? ($data['venue_name'] ?? null) : null,
             'address' => $mode === InterviewMode::Onsite ? ($data['address'] ?? null) : null,
             'what_to_bring' => $mode === InterviewMode::Onsite ? ($data['what_to_bring'] ?? null) : null,
@@ -100,6 +108,11 @@ class InterviewService
             Gate::forUser($actor)->authorize('create', [Interview::class, $application]);
             $interview = $this->draft($application, $data);
             $interview->save();
+
+            if ($interview->usesBuiltInRoom()) {
+                $this->panel->addHost($interview, $actor);
+            }
+
             $activity = $this->recordActivity($interview, $actor, 'interview_scheduled');
             $this->messages->queue(
                 $interview, $actor,
@@ -128,6 +141,13 @@ class InterviewService
                 'responded_at' => null,
                 'version' => $interview->version + 1,
             ])->save();
+            // The old version's room closes; the next join opens a room for the new version.
+            $this->roomSessions->close($interview, 'rescheduled', $actor);
+
+            if ($interview->usesBuiltInRoom() && ! $interview->panelists()->active()->exists()) {
+                $this->panel->addHost($interview, $actor);
+            }
+
             $activity = $this->recordActivity($interview, $actor, 'interview_rescheduled', ['previous' => $previous]);
             $this->messages->queue($interview, $actor, InterviewTemplateType::InterviewReschedule, $data['subject'] ?? null, $data['body'] ?? null);
             $this->notifications->interviewLifecycleChanged($interview, (int) $activity->id, 'rescheduled');
@@ -150,6 +170,7 @@ class InterviewService
                 'responded_at' => null,
                 'version' => $interview->version + 1,
             ])->save();
+            $this->roomSessions->close($interview, 'cancelled', $actor);
             $activity = $this->recordActivity($interview, $actor, 'interview_cancelled', ['previous' => $previous]);
             $this->messages->queue($interview, $actor, InterviewTemplateType::InterviewCancel, $data['subject'] ?? null, $data['body'] ?? null);
             $this->notifications->interviewLifecycleChanged($interview, (int) $activity->id, 'cancelled');

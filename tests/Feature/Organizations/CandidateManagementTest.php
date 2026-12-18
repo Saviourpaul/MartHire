@@ -48,7 +48,7 @@ function createApplicationForOrganization(User $organizationUser, User $applican
 }
 
 test('only organization members can view the candidate pipeline', function () {
-    $this->actingAs(onboardedOrganizationUser())
+    $this->actingAs(organizationWithOwner()[1])
         ->get(route('organisations.candidates.index'))
         ->assertOk();
 
@@ -62,24 +62,24 @@ test('only organization members can view the candidate pipeline', function () {
 });
 
 test('the candidate pipeline shows an empty state with no candidates', function () {
-    $this->actingAs(onboardedOrganizationUser())
+    $this->actingAs(organizationWithOwner()[1])
         ->get(route('organisations.candidates.index'))
         ->assertOk()
         ->assertSee('No candidates here yet.');
 });
 
 test('the pipeline can be filtered by stage', function () {
-    $this->actingAs(onboardedOrganizationUser())
+    $this->actingAs(organizationWithOwner()[1])
         ->get(route('organisations.candidates.index', ['stage' => 'shortlisted']))
         ->assertOk();
 
-    $this->actingAs(onboardedOrganizationUser())
+    $this->actingAs(organizationWithOwner()[1])
         ->get(route('organisations.candidates.index', ['stage' => 'not-a-real-stage']))
         ->assertNotFound();
 });
 
 test('candidate and applicant application URLs use the application reference and keep authorized ID links working', function () {
-    $organizationUser = onboardedOrganizationUser();
+    $organizationUser = organizationWithOwner()[1];
     $applicant = User::factory()->create();
     $application = createApplicationForOrganization($organizationUser, $applicant);
     $organizationUrl = route('organisations.candidates.show', $application);
@@ -113,7 +113,7 @@ test('candidate and applicant application URLs use the application reference and
 });
 
 test('candidate job filters use slugs and legacy numeric filters redirect to the slug query', function () {
-    $organizationUser = onboardedOrganizationUser();
+    $organizationUser = organizationWithOwner()[1];
     $application = createApplicationForOrganization($organizationUser, User::factory()->create());
     $job = Job::withoutGlobalScope(OrganizationScope::class)->findOrFail($application->job_id);
     $canonical = route('organisations.candidates.index', ['job' => $job->slug]);
@@ -133,7 +133,7 @@ test('candidate job filters use slugs and legacy numeric filters redirect to the
 });
 
 test('an organization member can see and move a real candidate through the pipeline', function () {
-    $organizationUser = onboardedOrganizationUser();
+    $organizationUser = organizationWithOwner()[1];
     $applicant = User::factory()->create();
     $application = createApplicationForOrganization($organizationUser, $applicant);
 
@@ -170,7 +170,7 @@ test('an organization member can see and move a real candidate through the pipel
 });
 
 test('a candidate cannot skip pipeline stages', function () {
-    $organizationUser = onboardedOrganizationUser();
+    $organizationUser = organizationWithOwner()[1];
     $application = createApplicationForOrganization($organizationUser, User::factory()->create());
 
     $this->actingAs($organizationUser)
@@ -181,8 +181,8 @@ test('a candidate cannot skip pipeline stages', function () {
 });
 
 test('an organization cannot move another organization\'s candidate', function () {
-    $owningOrganization = onboardedOrganizationUser();
-    $otherOrganization = onboardedOrganizationUser();
+    $owningOrganization = organizationWithOwner()[1];
+    $otherOrganization = organizationWithOwner()[1];
     $application = createApplicationForOrganization($owningOrganization, User::factory()->create());
 
     $this->actingAs($otherOrganization)
@@ -195,7 +195,7 @@ test('an organization cannot move another organization\'s candidate', function (
 });
 
 test('an organization can export its own candidate list as csv', function () {
-    $organizationUser = onboardedOrganizationUser();
+    $organizationUser = organizationWithOwner()[1];
     $applicant = User::factory()->create(['first_name' => 'Exported', 'last_name' => 'Candidate']);
     createApplicationForOrganization($organizationUser, $applicant);
 
@@ -211,7 +211,7 @@ test('an organization can export its own candidate list as csv', function () {
 });
 
 test('organization candidate csv exports neutralize spreadsheet formulas in applicant names', function () {
-    $organizationUser = onboardedOrganizationUser();
+    $organizationUser = organizationWithOwner()[1];
     $applicant = User::factory()->applicant()->create([
         'first_name' => '@SUM(A1:A2)',
         'last_name' => 'Formula',

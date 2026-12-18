@@ -40,8 +40,8 @@
                     </div>
 
                     <ul class="nw-pricing-card__features nw-pricing-features" aria-label="Free plan features">
-                        <li><x-icon name="check" /> <strong>Active Job Posts:</strong> Up to 1–2</li>
-                        <li><x-icon name="check" /> <strong>Applicant Cap:</strong> 25–50 per job/month</li>
+                        <li><x-icon name="check" /> <strong>Active Job Posts:</strong> Up to 2</li>
+                        <li><x-icon name="check" /> <strong>Applicant Cap:</strong> 25 per job/month</li>
                         <li><x-icon name="check" /> <strong>Team Interviewers:</strong> 1 (account owner only)</li>
                         <li><x-icon name="check" /> <strong>HR Notifications:</strong> Basic in-app / daily digest</li>
                         <li class="nw-pricing-features__unavailable"><x-icon name="circle-x" /> SMS Alerts & Updates</li>
@@ -50,9 +50,9 @@
                     </ul>
 
                     <div class="nw-pricing-card__footer">
-                        <a href="{{ route('register') }}?plan=free"
+                        <a href="{{ route('organization-demo.create') }}?plan=free"
                             class="nw-button nw-button--outline nw-button--block nw-pricing-card__cta">
-                            Create Account
+                            Request a demo
                         </a>
                     </div>
                 </article>
@@ -84,9 +84,9 @@
                     </ul>
 
                     <div class="nw-pricing-card__footer">
-                        <a href="{{ route('register') }}?plan=starter"
+                        <a href="{{ route('organization-demo.create') }}?plan=starter"
                             class="nw-button nw-button--primary nw-button--block nw-pricing-card__cta">
-                            Get Started
+                            Request a demo
                         </a>
                     </div>
                 </article>
@@ -119,9 +119,9 @@
                     </ul>
 
                     <div class="nw-pricing-card__footer">
-                        <a href="{{ route('register') }}?plan=pro"
+                        <a href="{{ route('organization-demo.create') }}?plan=pro"
                             class="nw-button nw-button--primary nw-button--block nw-pricing-card__cta">
-                            Get Started
+                            Request a demo
                         </a>
                     </div>
                 </article>
@@ -157,13 +157,13 @@
                         </div>
                         <div class="nw-comparison-row">
                             <div class="nw-comparison-cell nw-comparison-cell--feature">Active Job Posts</div>
-                            <div class="nw-comparison-cell" data-plan="Free">1–2</div>
+                            <div class="nw-comparison-cell" data-plan="Free">2</div>
                             <div class="nw-comparison-cell" data-plan="Starter">5</div>
                             <div class="nw-comparison-cell" data-plan="Pro">Unlimited (100+)</div>
                         </div>
                         <div class="nw-comparison-row">
                             <div class="nw-comparison-cell nw-comparison-cell--feature">Applicant Cap (per job/month)</div>
-                            <div class="nw-comparison-cell" data-plan="Free">25–50</div>
+                            <div class="nw-comparison-cell" data-plan="Free">25</div>
                             <div class="nw-comparison-cell" data-plan="Starter">250/month</div>
                             <div class="nw-comparison-cell" data-plan="Pro">Unlimited</div>
                         </div>
@@ -289,7 +289,7 @@
 
                 <details class="nw-faq-item">
                     <summary>What payment methods do you accept? <x-icon name="chevron-down" class="nw-faq-chevron" /></summary>
-                    <p>We accept all major credit cards (Visa, Mastercard, American Express) and bank transfers for annual plans. Payments are processed securely through Stripe.</p>
+                    <p>We accept major credit and debit cards (Visa, Mastercard, American Express), billed monthly or yearly. Payments are processed securely by our payment partner, Polar, which also handles invoices and sales tax.</p>
                 </details>
 
                 <details class="nw-faq-item">
@@ -332,7 +332,7 @@
                 <p class="nw-eyebrow">Ready to hire better?</p>
                 <h2 class="nw-heading" id="cta-heading">Start free.<br>Upgrade when you're ready.</h2>
             </div>
-            <a href="{{ route('register') }}" class="nw-button nw-button--light">Create your free account <x-icon name="arrow-up-right" /></a>
+            <a href="{{ route('organization-demo.create') }}" class="nw-button nw-button--light">Request a demo <x-icon name="arrow-up-right" /></a>
         </div>
     </section>
 

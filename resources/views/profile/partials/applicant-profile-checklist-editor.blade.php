@@ -51,7 +51,7 @@
     <section x-show="activeSection === 'employment'" x-cloak aria-labelledby="profile-editor-employment-heading">
         <h3 id="profile-editor-employment-heading">{{ __('Employment and skills') }}</h3>
         @foreach ($applicantProfile->employments as $employment)
-            <x-disclosure class="nw-profile-record" :summary="\Illuminate\Support\HtmlString::from('<strong>' . e($employment->title) . '</strong><span>' . e($employment->company) . '</span>')" :open="false">
+            <x-disclosure class="nw-profile-record" :summary="new \Illuminate\Support\HtmlString('<strong>' . e($employment->title) . '</strong><span>' . e($employment->company) . '</span>')" :open="false">
                 <form method="POST" action="{{ route('profile.employments.update', $employment) }}"
                     class="nw-settings-form" data-applicant-profile-async-form>
                     @csrf @method('PATCH')
@@ -88,7 +88,7 @@
     <section x-show="activeSection === 'education'" x-cloak aria-labelledby="profile-editor-education-heading">
         <h3 id="profile-editor-education-heading">{{ __('Education') }}</h3>
         @foreach ($applicantProfile->educations as $education)
-            <x-disclosure class="nw-profile-record" :summary="\Illuminate\Support\HtmlString::from('<strong>' . e($education->qualification) . '</strong><span>' . e($education->institution) . '</span>')" :open="false">
+            <x-disclosure class="nw-profile-record" :summary="new \Illuminate\Support\HtmlString('<strong>' . e($education->qualification) . '</strong><span>' . e($education->institution) . '</span>')" :open="false">
                 <form method="POST" action="{{ route('profile.education.update', $education) }}"
                     class="nw-settings-form" data-applicant-profile-async-form>
                     @csrf @method('PATCH')

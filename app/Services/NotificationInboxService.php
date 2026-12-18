@@ -63,6 +63,11 @@ class NotificationInboxService
                     $categories[] = NotificationCategory::CandidateEmailFailure->value;
                     $categories[] = NotificationCategory::CandidateEmailSent->value;
                 }
+                if ($this->permissions->can($user, 'manage_billing')) {
+                    $visible->orWhere(fn (Builder $billing) => $billing->where('scope', 'organization')
+                        ->where('organization_id', $member->organization_id)
+                        ->where('category', NotificationCategory::Billing->value));
+                }
                 $visible->orWhere(function (Builder $organization) use ($user, $member, $categories): void {
                     $organization->where('scope', 'organization')->where('organization_id', $member->organization_id)
                         ->where(function (Builder $subjects) use ($user, $member, $categories): void {
@@ -129,6 +134,14 @@ class NotificationInboxService
             return $demoRequest
                 ? route('admin.demo-requests.show', $demoRequest)
                 : route('admin.demo-requests.index');
+        }
+
+        if ($notification->category === NotificationCategory::AdminSubscription->value && $user->isAdmin()) {
+            return route('admin.users.organizations');
+        }
+
+        if ($notification->category === NotificationCategory::Billing->value) {
+            return route('organisations.billing.show');
         }
 
         if ($notification->category === NotificationCategory::ApplicantAccountStatus->value) {

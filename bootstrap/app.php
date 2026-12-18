@@ -35,6 +35,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustHosts();
         $middleware->append(SecurityHeaders::class);
 
+        // Signed provider webhooks carry no session or CSRF token.
+        $middleware->validateCsrfTokens(except: ['webhooks/polar', 'webhooks/workable']);
+
         $middleware->web(append: [EnsureAuthenticationVersion::class, InitializeOrganizationContext::class]);
         $middleware->prependToPriorityList(
             before: ThrottleRequests::class,

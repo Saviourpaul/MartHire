@@ -56,7 +56,12 @@ class NotificationEmailService
                 && $user->isApplicant()
                 && $user->hasVerifiedEmail();
 
-            if (! $user || ! $category || (! $mandatoryApplicantStatusNotice && (
+            $mandatoryBillingNotice = $user && $notification && $category === NotificationCategory::Billing
+                && ($notification->data['mandatory_email'] ?? false) === true
+                && $user->hasVerifiedEmail()
+                && $this->inbox->eligibleForDelivery($notification, $user);
+
+            if (! $user || ! $category || (! $mandatoryApplicantStatusNotice && ! $mandatoryBillingNotice && (
                 ! $this->inbox->eligibleForDelivery($notification, $user)
                 || ! $this->preferences->emailEnabled($user, $category, $notification->organization_id)
             ))) {

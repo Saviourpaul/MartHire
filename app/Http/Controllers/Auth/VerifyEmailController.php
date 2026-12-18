@@ -21,8 +21,14 @@ class VerifyEmailController extends Controller
 
         $request->session()->regenerate();
 
+        // Newly verified applicants start guided profile setup unless they were
+        // heading somewhere specific (for example, a job they wanted to apply to).
+        $landing = $request->user()->isApplicant()
+            ? route('applicant.onboarding.show', absolute: false)
+            : route('dashboard', absolute: false);
+
         return redirect()
-            ->intended(route('dashboard', absolute: false))
+            ->intended($landing)
             ->with('success', 'Your email has been verified. Welcome to Marthire.');
     }
 

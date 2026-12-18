@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\OrganizationPlan;
 use App\Enums\CandidatePipelineStage;
 use App\Enums\InterviewStatus;
 use App\Enums\JobStatus;
@@ -44,10 +45,10 @@ beforeEach(function () {
 });
 
 test('organization jobs return an authorized filtered fragment without the page shell', function () {
-    [$organization, $owner] = organizationWithOwner();
+    [$organization, $owner] = organizationWithOwner(OrganizationPlan::Pro);
     liveTableJob($organization, $owner, ['title' => 'Matching Engineer']);
     liveTableJob($organization, $owner, ['title' => 'Different Role']);
-    [$other, $otherOwner] = organizationWithOwner();
+    [$other, $otherOwner] = organizationWithOwner(OrganizationPlan::Pro);
     liveTableJob($other, $otherOwner, ['title' => 'Matching Secret']);
 
     $response = $this->actingAs($owner)->withHeader('X-Live-Tables', 'organization-jobs')
@@ -59,7 +60,7 @@ test('organization jobs return an authorized filtered fragment without the page 
 });
 
 test('deleting the last job on a later page refreshes the remaining valid page', function () {
-    [$organization, $owner] = organizationWithOwner();
+    [$organization, $owner] = organizationWithOwner(OrganizationPlan::Pro);
     $jobs = collect();
     for ($index = 0; $index < 11; $index++) {
         $jobs->push(liveTableJob($organization, $owner, ['title' => sprintf('Role %02d', $index)]));
@@ -73,7 +74,7 @@ test('deleting the last job on a later page refreshes the remaining valid page',
 });
 
 test('candidate filters and a JSON stage action stay synchronized with the same backend query', function () {
-    [$organization, $owner] = organizationWithOwner();
+    [$organization, $owner] = organizationWithOwner(OrganizationPlan::Pro);
     $application = liveTableApplication($organization, $owner);
     $this->actingAs($owner)->withHeader('X-Live-Action', '1')->patchJson(route('organisations.candidates.move', $application), ['stage' => 'shortlisted'])
         ->assertOk()
@@ -92,7 +93,7 @@ test('candidate filters and a JSON stage action stay synchronized with the same 
 });
 
 test('team fragments retain both independent page parameters and their row modals', function () {
-    [$organization, $owner] = organizationWithOwner();
+    [$organization, $owner] = organizationWithOwner(OrganizationPlan::Pro);
     for ($index = 0; $index < 16; $index++) {
         addOrganizationMember($organization, OrganizationRole::Recruiter);
     }
@@ -119,7 +120,7 @@ test('team fragments retain both independent page parameters and their row modal
 });
 
 test('team live mutations return synchronized data while preserving validation and ownership', function () {
-    [$organization, $owner] = organizationWithOwner();
+    [$organization, $owner] = organizationWithOwner(OrganizationPlan::Pro);
     $member = addOrganizationMember($organization, OrganizationRole::Recruiter);
     $this->actingAs($owner)->withHeader('X-Live-Action', '1')->postJson(route('organisations.team.invitations.store'), [
         'email' => 'new-live@example.test', 'role' => 'recruiter',
@@ -129,12 +130,12 @@ test('team live mutations return synchronized data while preserving validation a
     expect($member->fresh()->role)->toBe(OrganizationRole::HiringManager);
     $this->postJson(route('organisations.team.invitations.store'), ['email' => 'invalid', 'role' => 'recruiter'])
         ->assertUnprocessable()->assertJsonValidationErrors('email');
-    [, $otherOwner] = organizationWithOwner();
+    [, $otherOwner] = organizationWithOwner(OrganizationPlan::Pro);
     $this->actingAs($otherOwner)->patchJson(route('organisations.team.members.update', $member), ['role' => 'recruiter'])->assertForbidden();
 });
 
 test('candidate review live actions retain completion and explicit selection requirements', function () {
-    [$organization, $owner] = organizationWithOwner();
+    [$organization, $owner] = organizationWithOwner(OrganizationPlan::Pro);
     $application = liveTableApplication($organization, $owner, CandidatePipelineStage::Interview);
     $interview = app(OrganizationContext::class)->runInOrganization($organization, fn () => Interview::create([
         'organization_id' => $organization->id, 'application_form_id' => $application->id,

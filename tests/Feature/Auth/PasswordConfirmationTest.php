@@ -30,3 +30,17 @@ test('password is not confirmed with invalid password', function () {
 
     $response->assertSessionHasErrors();
 });
+
+test('password confirmation is rate limited per user, even for the right password', function () {
+    $user = User::factory()->create();
+    for ($i = 0; $i < 5; $i++) {
+        $this->actingAs($user)->post('/confirm-password', ['password' => 'wrong-'.$i])
+            ->assertSessionHasErrors('password');
+    }
+
+    // The sixth attempt is refused before the password is checked.
+    $this->actingAs($user)->post('/confirm-password', ['password' => 'password'])
+        ->assertSessionHasErrors('throttle')
+        ->assertSessionMissing('auth.password_confirmed_at');
+    $this->actingAs($user)->postJson('/confirm-password', ['password' => 'password'])->assertStatus(429);
+});

@@ -193,7 +193,9 @@ class AccountDataPurgeService
     private function collectPersonalFilePaths(User $user): array
     {
         $paths = [];
-        $this->appendPath($paths, 'public', $user->profile_image_path, ['profile-images/']);
+        foreach ($this->profilePhotoDisks() as $photoDisk) {
+            $this->appendPath($paths, $photoDisk, $user->profile_image_path, ['profile-images/']);
+        }
 
         $profile = DB::table('applicant_profiles')->where('user_id', $user->id)->first(['resume_path']);
         $this->appendPath($paths, 'local', $profile?->resume_path, ['candidate-resumes/']);
@@ -217,7 +219,9 @@ class AccountDataPurgeService
         $applicationIds = DB::table('application_forms')->where('user_id', $user->id)->pluck('id');
         if ($applicationIds->isNotEmpty()) {
             foreach (DB::table('application_forms')->whereIn('id', $applicationIds)->pluck('profile_image_path') as $path) {
-                $this->appendPath($paths, 'public', $path, ['profile-images/']);
+                foreach ($this->profilePhotoDisks() as $photoDisk) {
+                    $this->appendPath($paths, $photoDisk, $path, ['profile-images/']);
+                }
             }
 
             $privateDisk = (string) config('filesystems.application_documents_disk', 'local');
@@ -277,7 +281,7 @@ class AccountDataPurgeService
                 continue;
             }
 
-            if ($prefix === 'profile-images/' && $disk === 'public' && strlen($path) > strlen($prefix)) {
+            if ($prefix === 'profile-images/' && in_array($disk, $this->profilePhotoDisks(), true) && strlen($path) > strlen($prefix)) {
                 return true;
             }
             if ($prefix === 'candidate-resumes/' && $disk === 'local' && strlen($path) > strlen($prefix)) {
@@ -454,5 +458,15 @@ class AccountDataPurgeService
                 'status' => DB::raw("CASE WHEN status = 'pending' THEN 'revoked' ELSE status END"),
                 'updated_at' => now(),
             ]);
+    }
+
+    /**
+     * Private photo disk plus the legacy public disk used before photos were made private.
+     *
+     * @return list<string>
+     */
+    private function profilePhotoDisks(): array
+    {
+        return array_values(array_unique([app(ProfilePhotoStore::class)->diskName(), 'public']));
     }
 }

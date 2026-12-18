@@ -19,7 +19,7 @@ test('email can be verified with the code from the notification', function () {
     Notification::fake();
     Event::fake([Verified::class]);
 
-    $user = User::factory()->unverified()->create();
+    $user = User::factory()->applicant()->unverified()->create();
 
     app(EmailVerificationService::class)->sendCode($user);
 
@@ -30,7 +30,7 @@ test('email can be verified with the code from the notification', function () {
 
         $response
             ->assertSessionHasNoErrors()
-            ->assertRedirect(route('dashboard', absolute: false));
+            ->assertRedirect(route('applicant.onboarding.show', absolute: false));
 
         return true;
     });

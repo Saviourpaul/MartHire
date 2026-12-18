@@ -18,23 +18,23 @@
         );
         $pageDescription =
             $description ??
-            'Marthire brings organizations and job seekers together. Discover a more connected way to approach hiring and your next opportunity.';
+            config('app.name').' brings organizations and job seekers together. Discover a more connected way to approach hiring and your next opportunity.';
     @endphp
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="description" content="{{ $pageDescription }}">
     <meta name="color-scheme" content="light dark">
-    <meta name="application-name" content="Marthire">
-    <meta property="og:site_name" content="Marthire">
+    <meta name="application-name" content="{{ config('app.name') }}">
+    <meta property="og:site_name" content="{{ config('app.name') }}">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="{{ $pageTitle }} | Marthire">
+    <meta property="og:title" content="{{ $pageTitle }} | {{ config('app.name') }}">
     <meta property="og:description" content="{{ $pageDescription }}">
     <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:image" content="{{ asset('asset/images/favicon.ico') }}">
     <link rel="canonical" href="{{ url()->current() }}">
     <link rel="icon" type="image" href="{{ asset('asset/images/favicon.ico') }}">
-    <title>{{ $pageTitle }} | Marthire</title>
+    <title>{{ $pageTitle }} | {{ config('app.name') }}</title>
 
     <script>
         (() => {
