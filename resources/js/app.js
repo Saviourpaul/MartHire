@@ -537,3 +537,12 @@ document.querySelectorAll('[data-theme-toggle]').forEach(button => {
 themeQuery.addEventListener('change', () => {
     if (document.documentElement.dataset.themePreference === 'system') setTheme('system');
 });
+
+// Timezone lists with nothing chosen yet: preselect the person's own timezone
+// when the browser reports one that is in the list. They can still change it.
+document.querySelectorAll('select[data-browser-timezone-default]').forEach(select => {
+    if (select.value) return;
+    let zone = '';
+    try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return; }
+    if ([...select.options].some(option => option.value === zone)) select.value = zone;
+});

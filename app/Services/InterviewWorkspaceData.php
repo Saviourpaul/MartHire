@@ -40,9 +40,10 @@ class InterviewWorkspaceData
 
         return [
             'timezones' => DateTimeZone::listIdentifiers(),
+            // No silent UTC fallback: with neither set, the form fills in the
+            // scheduler's own browser timezone, or they choose one.
             'timezone' => $settings->default_interview_timezone
-                ?? $this->userPreferences->forUser($actor)->timezone
-                ?? config('app.timezone', 'UTC'),
+                ?? $this->userPreferences->forUser($actor)->timezone,
             'contact_name' => $settings->default_interview_contact_name ?? trim($actor->first_name.' '.$actor->last_name),
             'contact_phone' => $settings->default_interview_contact_phone ?? $actor->phone,
             'email_templates' => $emailTemplates,

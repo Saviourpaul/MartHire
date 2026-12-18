@@ -40,8 +40,7 @@
         </div>
         <div class="nw-field">
             <label class="nw-label" for="{{ $fieldId }}timezone">{{ __('Timezone') }}</label>
-            <input class="nw-input" type="text" id="{{ $fieldId }}timezone" name="timezone" list="{{ $fieldId }}timezones" value="{{ $selectedTimezone }}" required autocomplete="off">
-            <datalist id="{{ $fieldId }}timezones">@foreach ($interviewWorkspace['timezones'] as $timezone)<option value="{{ $timezone }}"></option>@endforeach</datalist>
+            <x-timezone-select :id="$fieldId.'timezone'" name="timezone" :selected="$selectedTimezone" :placeholder="__('Choose a timezone')" required browser-default />
         </div>
         <div class="nw-field">
             <label class="nw-label" for="{{ $fieldId }}date">{{ __('Interview date') }}</label>

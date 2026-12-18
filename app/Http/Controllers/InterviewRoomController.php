@@ -84,6 +84,9 @@ class InterviewRoomController extends Controller
             'endsAt' => $interview->end_at->setTimezone($timezone),
             'timezone' => $timezone,
             'earlyMinutes' => (int) config('interviews.room.join_early_minutes', 15),
+            // The waiting page counts down against the server's clock, not the device's.
+            'serverNow' => now(),
+            'hasClosed' => now()->greaterThan($interview->joinWindowClosesAt()),
         ])->header('Cache-Control', 'no-store, private');
     }
 
