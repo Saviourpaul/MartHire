@@ -314,6 +314,13 @@ class AccountDataPurgeService
                 'updated_at' => now(),
             ]);
         }
+        // Interview room chat and the panel's private notes are about the
+        // candidate: they go with the candidate's personal data.
+        foreach (['interview_room_messages', 'interview_notes'] as $table) {
+            if (Schema::hasTable($table)) {
+                DB::table($table)->whereIn('interview_id', DB::table('interviews')->select('id')->whereIn('application_form_id', $applicationIds))->delete();
+            }
+        }
         if (Schema::hasTable('application_status_histories') && Schema::hasColumn('application_status_histories', 'remarks')) {
             DB::table('application_status_histories')->whereIn('application_form_id', $applicationIds)->update(['remarks' => null]);
         }

@@ -1,17 +1,17 @@
 <?php
 
-it('serves the privacy policy and terms to signed-out visitors', function (string $uri, string $title, string $relatedRoute) {
+it('serves the privacy policy and terms to signed-out visitors', function (string $uri, string $title, string $relatedRoute, string $updated) {
     $response = $this->get($uri);
 
     $response->assertOk()
         ->assertSee($title)
-        ->assertSee('28 November 2026')
+        ->assertSee($updated)
         ->assertSee('href="'.route($relatedRoute).'"', false)
         ->assertSee('Terms of Service')
         ->assertSee('Privacy Policy');
 })->with([
-    ['/privacy-policy', 'Privacy Policy', 'terms-of-service'],
-    ['/terms-of-service', 'Terms of Service', 'privacy-policy'],
+    ['/privacy-policy', 'Privacy Policy', 'terms-of-service', '18 December 2026'],
+    ['/terms-of-service', 'Terms of Service', 'privacy-policy', '28 November 2026'],
 ]);
 
 it('shows both legal pages in the public footer', function () {

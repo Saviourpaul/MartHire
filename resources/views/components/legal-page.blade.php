@@ -2,6 +2,8 @@
     'title',
     'intro',
     'sections' => [],
+    // Each page keeps its own effective date (Y-m-d).
+    'updated' => '2026-11-28',
 ])
 
 <article class="nw-legal" aria-labelledby="legal-heading">
@@ -11,7 +13,7 @@
             <p class="nw-legal__intro">{{ $intro }}</p>
             <p class="nw-legal__updated">
                 <span>{{ __('Effective and last updated') }}</span>
-                <time datetime="2026-11-28">{{ __('28 November 2026') }}</time>
+                <time datetime="{{ $updated }}">{{ \Illuminate\Support\Carbon::parse($updated)->format('j F Y') }}</time>
             </p>
         </header>
 

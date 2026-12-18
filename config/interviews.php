@@ -20,6 +20,9 @@ return [
         'empty_timeout' => (int) env('INTERVIEW_ROOM_EMPTY_TIMEOUT', 600),
         // livekit, or fake for tests and local work without LiveKit keys.
         'driver' => env('INTERVIEW_ROOM_DRIVER', 'livekit'),
+        // Room chat is deleted this many days after it was sent (the privacy
+        // policy shows this value). Private panel notes follow the application.
+        'chat_retention_days' => max(1, (int) env('INTERVIEW_ROOM_CHAT_RETENTION_DAYS', 90)),
     ],
 
     /*
