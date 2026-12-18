@@ -12372,3 +12372,7 @@ a.nw-chip {
 .nw-room-ended { display: grid; gap: 12px; justify-items: start; padding: 32px; border-radius: 18px; background: var(--room-bg); color: var(--room-ink); }
 .nw-room-ended .nw-room-title { color: var(--room-ink); }
 .nw-room-ended p { margin: 0; color: var(--room-muted); }
+
+/* Interview room: waiting page */
+.nw-room-countdown { margin: 4px 0 0; font-weight: 600; color: var(--nw-ink); }
+.nw-room-local-time { margin: 0; color: var(--nw-muted); }

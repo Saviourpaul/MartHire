@@ -17,12 +17,7 @@
                 @method('PATCH')
                 <div class="nw-field">
                     <label class="nw-label" for="timezone">{{ __('Timezone') }}</label>
-                    <select class="nw-input" id="timezone" name="timezone">
-                        <option value="">{{ __('Use the default timezone') }}</option>
-                        @foreach ($timezones as $timezone)
-                            <option value="{{ $timezone }}" @selected(old('timezone', $userPreferences->timezone) === $timezone)>{{ $timezone }}</option>
-                        @endforeach
-                    </select>
+                    <x-timezone-select name="timezone" :selected="old('timezone', $userPreferences->timezone)" :placeholder="__('Use the default timezone')" />
                     @error('timezone') <p class="nw-field__error">{{ $message }}</p> @enderror
                 </div>
                 <br>
@@ -181,12 +176,7 @@
                     <div class="nw-form-grid">
                         <div class="nw-field">
                             <label class="nw-label" for="default_interview_timezone">{{ __('Default interview timezone') }}</label>
-                            <select class="nw-input" id="default_interview_timezone" name="default_interview_timezone">
-                                <option value="">{{ __('Use the candidate’s timezone') }}</option>
-                                @foreach ($timezones as $timezone)
-                                    <option value="{{ $timezone }}" @selected(old('default_interview_timezone', $organizationSettings->default_interview_timezone) === $timezone)>{{ $timezone }}</option>
-                                @endforeach
-                            </select>
+                            <x-timezone-select name="default_interview_timezone" :selected="old('default_interview_timezone', $organizationSettings->default_interview_timezone)" :placeholder="__('Not set: use each scheduler’s own timezone')" />
                             @error('default_interview_timezone') <p class="nw-field__error">{{ $message }}</p> @enderror
                         </div>
                         <div class="nw-field">

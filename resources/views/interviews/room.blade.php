@@ -13,8 +13,21 @@
                 <p>{{ __('The room is closed to you. If you think this is a mistake, contact :organization.', ['organization' => $organizationName]) }}</p>
             </header>
         </section>
+    @elseif (! $isOpen && $hasClosed)
+        <section class="nw-panel nw-form-stack" aria-labelledby="room-closed-heading">
+            <header class="nw-panel-heading">
+                <span class="nw-eyebrow">{{ __('Marthire Interview Room') }}</span>
+                <h2 id="room-closed-heading" class="nw-heading">{{ __('The room for this interview has closed.') }}</h2>
+                <p>{{ __('It closed :minutes minutes after the interview ended. If you need to talk again, contact :organization.', ['minutes' => (int) config('interviews.room.join_late_minutes', 30), 'organization' => $organizationName]) }}</p>
+            </header>
+        </section>
     @elseif (! $isOpen)
-        <section class="nw-panel nw-form-stack" aria-labelledby="room-wait-heading">
+        @vite('resources/js/interview-room-wait.js', 'asset/marthire/build')
+        <section class="nw-panel nw-form-stack" aria-labelledby="room-wait-heading"
+            data-room-wait
+            data-opens-at="{{ $opensAt->utc()->toIso8601String() }}"
+            data-server-now="{{ $serverNow->toIso8601String() }}"
+            data-timezone="{{ $timezone }}">
             <header class="nw-panel-heading">
                 <span class="nw-eyebrow">{{ __('Marthire Interview Room') }}</span>
                 <h2 id="room-wait-heading" class="nw-heading">
@@ -22,7 +35,9 @@
                         ? __('Your interview room opens at :time', ['time' => $opensAt->format('H:i')])
                         : __('The room opens at :time', ['time' => $opensAt->format('H:i')]) }}
                 </h2>
-                <p>{{ __('That is :minutes minutes before the interview (:timezone time). Come back to this page then.', ['minutes' => $earlyMinutes, 'timezone' => $timezone]) }}</p>
+                <p>{{ __('That is :minutes minutes before the interview (:timezone time).', ['minutes' => $earlyMinutes, 'timezone' => $timezone]) }}</p>
+                <p class="nw-room-local-time" data-local-time hidden></p>
+                <p class="nw-room-countdown" data-room-countdown role="status" aria-live="polite">{{ __('Keep this page open: it opens the room by itself when the time comes.') }}</p>
             </header>
             <dl class="nw-form-stack">
                 <div><dt class="nw-label">{{ __('Role') }}</dt><dd>{{ $job?->title }}</dd></div>
